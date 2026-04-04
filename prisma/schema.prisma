@@ -1,0 +1,190 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  PRESENTER
+  AUDIENCE
+  ADMIN
+}
+
+enum SubscriptionTier {
+  FREE
+  PRO
+  COACH
+}
+
+enum SessionStatus {
+  SCHEDULED
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id               String           @id @default(cuid())
+  email            String           @unique
+  passwordHash     String?
+  name             String
+  avatarUrl        String?
+  bio              String?
+  googleId         String?          @unique
+  role             UserRole         @default(PRESENTER)
+  subscriptionTier SubscriptionTier @default(FREE)
+  pointsBalance    Int              @default(50)
+  emailVerified    Boolean          @default(false)
+  stripeCustomerId String?
+  paystackCustomerId String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  hostedSessions    PresentationSession[] @relation("HostedSessions")
+  participations    SessionParticipant[]
+  feedbackGiven     Feedback[]            @relation("FeedbackGiven")
+  pointTransactions PointTransaction[]
+  aiSessions        AISession[]
+  coachStudents     CoachStudent[]        @relation("CoachRelation")
+  coachOf           CoachStudent[]        @relation("StudentRelation")
+
+  @@index([email])
+  @@index([googleId])
+}
+
+model PresentationSession {
+  id              String        @id @default(cuid())
+  presenterId     String
+  title           String
+  topic           String
+  description     String?
+  durationMinutes Int
+  maxAudienceSize Int
+  status          SessionStatus @default(SCHEDULED)
+  isPrivate       Boolean       @default(false)
+  inviteCode      String?       @unique
+  dailyRoomName   String?       @unique
+  dailyRoomUrl    String?
+  scheduledAt     DateTime
+  startedAt       DateTime?
+  endedAt         DateTime?
+  recordingUrl    String?
+  transcriptUrl   String?
+  pointsCost      Int
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  presenter    User                 @relation("HostedSessions", fields: [presenterId], references: [id])
+  participants SessionParticipant[]
+  feedback     Feedback[]
+
+  @@index([presenterId])
+  @@index([status])
+  @@index([scheduledAt])
+}
+
+model SessionParticipant {
+  id                   String    @id @default(cuid())
+  sessionId            String
+  userId               String
+  joinedAt             DateTime  @default(now())
+  leftAt               DateTime?
+  attendancePct        Float     @default(0)
+  pointsEarned         Int       @default(0)
+  hasSubmittedFeedback Boolean   @default(false)
+
+  session PresentationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User                @relation(fields: [userId], references: [id])
+
+  @@unique([sessionId, userId])
+  @@index([sessionId])
+  @@index([userId])
+}
+
+model Feedback {
+  id               String   @id @default(cuid())
+  sessionId        String
+  audienceMemberId String
+  confidenceRating Int
+  clarityRating    Int
+  engagementRating Int
+  paceRating       Int
+  whatWorked       String?
+  whatToImprove    String?
+  qualityScore     Float    @default(0)
+  isMarkedHelpful  Boolean  @default(false)
+  reactions        Json?
+  createdAt        DateTime @default(now())
+
+  session        PresentationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  audienceMember User                @relation("FeedbackGiven", fields: [audienceMemberId], references: [id])
+
+  @@unique([sessionId, audienceMemberId])
+  @@index([sessionId])
+}
+
+model PointTransaction {
+  id          String   @id @default(cuid())
+  userId      String
+  amount      Int
+  type        String
+  description String
+  sessionId   String?
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model AISession {
+  id            String   @id @default(cuid())
+  userId        String
+  topic         String
+  durationSecs  Int
+  transcriptRaw String?  @db.Text
+  audioUrl      String?
+  status        String   @default("processing")
+  createdAt     DateTime @default(now())
+
+  user   User      @relation(fields: [userId], references: [id])
+  report AIReport?
+
+  @@index([userId])
+}
+
+model AIReport {
+  id                  String   @id @default(cuid())
+  aiSessionId         String   @unique
+  overallScore        Float
+  paceScore           Float
+  clarityScore        Float
+  confidenceScore     Float
+  engagementScore     Float
+  avgWpm              Float
+  fillerWordCount     Int
+  fillerWordBreakdown Json
+  pauseAnalysis       Json
+  coachNote           String   @db.Text
+  improvements        Json
+  createdAt           DateTime @default(now())
+
+  aiSession AISession @relation(fields: [aiSessionId], references: [id])
+}
+
+model CoachStudent {
+  id        String   @id @default(cuid())
+  coachId   String
+  studentId String
+  createdAt DateTime @default(now())
+
+  coach   User @relation("CoachRelation", fields: [coachId], references: [id])
+  student User @relation("StudentRelation", fields: [studentId], references: [id])
+
+  @@unique([coachId, studentId])
+}

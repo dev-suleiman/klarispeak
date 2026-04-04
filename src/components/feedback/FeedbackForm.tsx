@@ -1,0 +1,139 @@
+"use client";
+import { useState } from "react";
+import { Star, Send } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+import { useToast } from "@/components/ui/toast";
+
+interface FeedbackFormProps {
+  sessionId: string;
+  onSuccess?: () => void;
+}
+
+const dimensions = [
+  { key: "confidenceRating", label: "Confidence", description: "How confident did the presenter appear?" },
+  { key: "clarityRating", label: "Clarity", description: "Was the message clear and easy to follow?" },
+  { key: "engagementRating", label: "Engagement", description: "How engaged were you throughout?" },
+  { key: "paceRating", label: "Pace", description: "Was the speaking pace comfortable?" },
+] as const;
+
+function StarRating({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const [hovered, setHovered] = useState(0);
+  return (
+    <div className="flex gap-1">
+      {[1, 2, 3, 4, 5].map((star) => (
+        <button
+          key={star}
+          type="button"
+          onClick={() => onChange(star)}
+          onMouseEnter={() => setHovered(star)}
+          onMouseLeave={() => setHovered(0)}
+          className="transition-transform hover:scale-110"
+        >
+          <Star
+            className={cn(
+              "w-6 h-6 transition-colors",
+              star <= (hovered || value) ? "text-accent fill-accent" : "text-muted-foreground"
+            )}
+          />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function FeedbackForm({ sessionId, onSuccess }: FeedbackFormProps) {
+  const { addToast } = useToast();
+  const [ratings, setRatings] = useState({ confidenceRating: 0, clarityRating: 0, engagementRating: 0, paceRating: 0 });
+  const [whatWorked, setWhatWorked] = useState("");
+  const [whatToImprove, setWhatToImprove] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  const allRated = Object.values(ratings).every((v) => v > 0);
+
+  async function handleSubmit() {
+    if (!allRated) { addToast({ type: "error", message: "Please rate all 4 dimensions" }); return; }
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/sessions/${sessionId}/feedback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...ratings, whatWorked, whatToImprove }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error ?? "Failed to submit");
+      const data = await res.json();
+      addToast({ type: "points", message: `+${data.pointsEarned} pts for your feedback!` });
+      setSubmitted(true);
+      onSuccess?.();
+    } catch (err: any) {
+      addToast({ type: "error", message: err.message });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (submitted) {
+    return (
+      <div className="text-center py-12">
+        <div className="w-16 h-16 gradient-primary rounded-full flex items-center justify-center mx-auto mb-4">
+          <Send className="w-8 h-8 text-white" />
+        </div>
+        <h3 className="text-xl font-bold mb-2">Feedback submitted!</h3>
+        <p className="text-muted-foreground">Thank you for helping this presenter grow.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h3 className="text-lg font-bold mb-1">Share your feedback</h3>
+        <p className="text-muted-foreground text-sm">Your feedback is anonymous to other audience members but shared with the presenter.</p>
+      </div>
+
+      {/* Star ratings */}
+      <div className="space-y-4">
+        {dimensions.map((dim) => (
+          <div key={dim.key} className="flex items-center justify-between gap-4">
+            <div>
+              <p className="font-medium text-sm">{dim.label}</p>
+              <p className="text-xs text-muted-foreground">{dim.description}</p>
+            </div>
+            <StarRating
+              value={ratings[dim.key]}
+              onChange={(v) => setRatings((r) => ({ ...r, [dim.key]: v }))}
+            />
+          </div>
+        ))}
+      </div>
+
+      {/* Text fields */}
+      <div className="space-y-3">
+        <div>
+          <label className="text-sm font-medium block mb-1.5">One thing that worked well</label>
+          <Textarea
+            placeholder="What did the presenter do really well? Be specific..."
+            value={whatWorked}
+            onChange={(e) => setWhatWorked(e.target.value)}
+            rows={2}
+          />
+        </div>
+        <div>
+          <label className="text-sm font-medium block mb-1.5">One thing to improve</label>
+          <Textarea
+            placeholder="What would make their presentation even better? Be constructive..."
+            value={whatToImprove}
+            onChange={(e) => setWhatToImprove(e.target.value)}
+            rows={2}
+          />
+        </div>
+      </div>
+
+      <Button onClick={handleSubmit} loading={loading} disabled={!allRated} className="w-full" size="lg">
+        Submit Feedback (+15 pts)
+      </Button>
+    </div>
+  );
+}

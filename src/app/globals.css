@@ -1,0 +1,195 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap');
+
+@theme {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-display: 'Syne', system-ui, sans-serif;
+
+  /* Dark-first color system */
+  --color-background: #09090b;
+  --color-foreground: #fafafa;
+  --color-card: #111113;
+  --color-card-foreground: #fafafa;
+  --color-border: rgba(255,255,255,0.08);
+  --color-input: rgba(255,255,255,0.06);
+  --color-muted: rgba(255,255,255,0.05);
+  --color-muted-foreground: rgba(255,255,255,0.45);
+  --color-primary: #e5ff00;
+  --color-primary-foreground: #09090b;
+  --color-accent: #ff6b35;
+  --color-accent-foreground: #fafafa;
+  --color-secondary: rgba(255,255,255,0.06);
+  --color-secondary-foreground: #fafafa;
+  --color-destructive: #ef4444;
+  --color-destructive-foreground: #fafafa;
+  --color-success: #22c55e;
+  --color-success-foreground: #09090b;
+  --color-ring: #e5ff00;
+
+  /* Glow tokens */
+  --glow-primary: 0 0 60px rgba(229,255,0,0.15);
+  --glow-accent: 0 0 60px rgba(255,107,53,0.15);
+  --glow-white: 0 0 40px rgba(255,255,255,0.05);
+
+  --radius: 0.625rem;
+}
+
+/* ── Keyframes ─────────────────────────────── */
+@keyframes float-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes pulse-ring {
+  0%   { transform: scale(1);    opacity: 0.8; }
+  100% { transform: scale(1.6);  opacity: 0; }
+}
+@keyframes waveform {
+  0%,100% { transform: scaleY(0.3); }
+  50%      { transform: scaleY(1); }
+}
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to   { background-position:  200% 0; }
+}
+@keyframes recording-dot {
+  0%,100% { opacity: 1; }
+  50%      { opacity: 0.2; }
+}
+
+/* ── Base ──────────────────────────────────── */
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; color-scheme: dark; }
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+  h1,h2,h3,h4,h5,h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  ::selection {
+    background: rgba(229,255,0,0.25);
+    color: #e5ff00;
+  }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+}
+
+/* ── Utilities ─────────────────────────────── */
+@layer utilities {
+  /* Typography */
+  .font-display { font-family: var(--font-display); }
+
+  /* Glows */
+  .glow-primary { box-shadow: var(--glow-primary); }
+  .glow-accent  { box-shadow: var(--glow-accent); }
+  .text-glow-primary { text-shadow: 0 0 40px rgba(229,255,0,0.5); }
+
+  /* Gradients */
+  .gradient-primary {
+    background: linear-gradient(135deg, #e5ff00, #b8cc00);
+  }
+  .gradient-accent {
+    background: linear-gradient(135deg, #ff6b35, #ff3366);
+  }
+  .gradient-shine {
+    background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.05) 50%, transparent 60%);
+    background-size: 200% 100%;
+    animation: shimmer 3s infinite;
+  }
+  .text-gradient-primary {
+    background: linear-gradient(135deg, #e5ff00 0%, #b8cc00 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .text-gradient-accent {
+    background: linear-gradient(135deg, #ff6b35 0%, #ff3366 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Glass morphism */
+  .glass {
+    background: rgba(255,255,255,0.03);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.07);
+  }
+  .glass-bright {
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+
+  /* Noise texture overlay */
+  .noise::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    opacity: 0.4;
+  }
+
+  /* Borders */
+  .border-glow { border-color: rgba(229,255,0,0.3); }
+  .border-subtle { border: 1px solid rgba(255,255,255,0.07); }
+
+  /* Animations */
+  .animate-float-up   { animation: float-up 0.6s cubic-bezier(0.16,1,0.3,1) both; }
+  .animate-fade-in    { animation: fade-in 0.4s ease both; }
+  .animate-slide-up   { animation: slide-up 0.35s ease both; }
+  .animate-spin-slow  { animation: spin-slow 8s linear infinite; }
+  .animate-recording  { animation: recording-dot 1.2s ease-in-out infinite; }
+
+  /* Stagger helpers */
+  .delay-100 { animation-delay: 0.1s; }
+  .delay-200 { animation-delay: 0.2s; }
+  .delay-300 { animation-delay: 0.3s; }
+  .delay-400 { animation-delay: 0.4s; }
+  .delay-500 { animation-delay: 0.5s; }
+
+  /* Hover lift */
+  .hover-lift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+  .hover-lift:hover { transform: translateY(-2px); }
+
+  /* Pill */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* Waveform bars */
+  .wave-bar {
+    width: 3px;
+    border-radius: 2px;
+    transform-origin: bottom;
+    animation: waveform var(--duration, 0.8s) ease-in-out infinite;
+  }
+}

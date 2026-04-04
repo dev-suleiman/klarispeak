@@ -1,0 +1,180 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { ArrowLeft, Coins, Info } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Card } from "@/components/ui/card";
+import { useToast } from "@/components/ui/toast";
+import { calculatePointsCost } from "@/lib/utils";
+
+const TOPICS = ["Business & Finance", "Technology", "Leadership & Management", "Entrepreneurship", "Education", "Health & Wellness", "Arts & Culture", "Science", "Personal Development", "Other"];
+const DURATIONS = [{ value: 10, label: "10 minutes" }, { value: 15, label: "15 minutes" }];
+const AUDIENCE_SIZES = [2, 3, 4, 5, 6, 7, 8];
+
+export default function CreateSessionPage() {
+  const router = useRouter();
+  const { data: session } = useSession();
+  const { addToast } = useToast();
+  const [loading, setLoading] = useState(false);
+
+  const [form, setForm] = useState({
+    title: "",
+    topic: "Business & Finance",
+    description: "",
+    durationMinutes: 10,
+    maxAudienceSize: 5,
+    scheduledAt: new Date(Date.now() + 30 * 60 * 1000).toISOString().slice(0, 16),
+    isPrivate: false,
+  });
+
+  const pointsCost = calculatePointsCost(form.durationMinutes, form.maxAudienceSize);
+  const balance = (session?.user as any)?.pointsBalance ?? 0;
+  const canAfford = balance >= pointsCost;
+
+  function update(key: string, value: any) {
+    setForm(f => ({ ...f, [key]: value }));
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!session?.user) { router.push("/login"); return; }
+    if (!canAfford) { addToast({ type: "error", message: `Need ${pointsCost} points. You have ${balance}.` }); return; }
+    setLoading(true);
+    try {
+      const res = await fetch("/api/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, scheduledAt: new Date(form.scheduledAt).toISOString() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Failed to create session");
+      addToast({ type: "success", message: `Session created! -${pointsCost} pts` });
+      router.push(`/sessions/${data.data.id}`);
+    } catch (err: any) {
+      addToast({ type: "error", message: err.message });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 max-w-2xl py-8">
+      <Link href="/sessions" className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 text-sm">
+        <ArrowLeft className="w-4 h-4" /> Back to sessions
+      </Link>
+
+      <div className="mb-8">
+        <h1 className="text-3xl font-extrabold mb-2">Host a Session</h1>
+        <p className="text-muted-foreground">Create a live presentation practice session and get real audience feedback.</p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <Card className="p-6 space-y-5">
+          <h2 className="font-bold text-lg">Session Details</h2>
+          <div>
+            <label className="text-sm font-medium block mb-1.5">Session Title *</label>
+            <Input placeholder="e.g. How I Built a Startup in 30 Days" value={form.title} onChange={e => update("title", e.target.value)} required maxLength={120} />
+            <p className="text-xs text-muted-foreground mt-1">{form.title.length}/120 characters</p>
+          </div>
+          <div>
+            <label className="text-sm font-medium block mb-1.5">Topic *</label>
+            <select
+              className="w-full h-10 rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              value={form.topic}
+              onChange={e => update("topic", e.target.value)}
+            >
+              {TOPICS.map(t => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="text-sm font-medium block mb-1.5">Description</label>
+            <Textarea placeholder="What will you cover? What's your presentation about?" value={form.description} onChange={e => update("description", e.target.value)} rows={3} maxLength={500} />
+          </div>
+          <div>
+            <label className="text-sm font-medium block mb-1.5">Scheduled Time *</label>
+            <Input type="datetime-local" value={form.scheduledAt} onChange={e => update("scheduledAt", e.target.value)} required min={new Date().toISOString().slice(0, 16)} />
+          </div>
+        </Card>
+
+        <Card className="p-6 space-y-5">
+          <h2 className="font-bold text-lg">Session Settings</h2>
+          <div>
+            <label className="text-sm font-medium block mb-2">Duration</label>
+            <div className="grid grid-cols-2 gap-2">
+              {DURATIONS.map(d => (
+                <button
+                  key={d.value}
+                  type="button"
+                  onClick={() => update("durationMinutes", d.value)}
+                  className={`p-3 rounded-lg border text-sm font-medium transition-all ${form.durationMinutes === d.value ? "border-primary bg-primary/10 text-primary" : "border-border hover:border-muted-foreground"}`}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="text-sm font-medium block mb-2">Max Audience Size</label>
+            <div className="grid grid-cols-4 gap-2">
+              {AUDIENCE_SIZES.map(n => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => update("maxAudienceSize", n)}
+                  className={`p-2.5 rounded-lg border text-sm font-medium transition-all ${form.maxAudienceSize === n ? "border-primary bg-primary/10 text-primary" : "border-border hover:border-muted-foreground"}`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              id="private"
+              checked={form.isPrivate}
+              onChange={e => update("isPrivate", e.target.checked)}
+              className="w-4 h-4 rounded accent-primary"
+            />
+            <label htmlFor="private" className="text-sm font-medium cursor-pointer">
+              Private session (invite-only link)
+            </label>
+          </div>
+        </Card>
+
+        {/* Cost summary */}
+        <Card className={`p-5 ${canAfford ? "border-primary/20 bg-primary/5" : "border-destructive/20 bg-destructive/5"}`}>
+          <div className="flex items-start gap-3">
+            <Coins className={`w-5 h-5 mt-0.5 ${canAfford ? "text-primary" : "text-destructive"}`} />
+            <div className="flex-1">
+              <div className="flex justify-between items-center mb-1">
+                <span className="font-semibold">Session cost</span>
+                <span className={`text-2xl font-extrabold ${canAfford ? "text-primary" : "text-destructive"}`}>{pointsCost} pts</span>
+              </div>
+              <p className="text-sm text-muted-foreground">Your balance: {balance} pts</p>
+              {!canAfford && (
+                <p className="text-sm text-destructive font-medium mt-1">
+                  You need {pointsCost - balance} more points. Attend sessions to earn them!
+                </p>
+              )}
+            </div>
+          </div>
+          {canAfford && (
+            <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+              <Info className="w-3.5 h-3.5" />
+              You'll have {balance - pointsCost} pts remaining after creating this session.
+            </div>
+          )}
+        </Card>
+
+        <Button type="submit" size="lg" className="w-full" loading={loading} disabled={!canAfford}>
+          Create Session
+        </Button>
+      </form>
+    </div>
+  );
+}
