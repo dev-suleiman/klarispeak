@@ -545,6 +545,64 @@ function countFillers(text: string): Record<string, number> {
 type Phase = "hub" | "setup" | "recording" | "processing";
 type Mode = "audio" | "video";
 
+// function WaveformCanvas({analyser}: {analyser: AnalyserNode | null}) {
+// 	const canvasRef = useRef<HTMLCanvasElement>(null);
+// 	const rafRef = useRef<number>(0);
+
+// 	useEffect(() => {
+// 		const canvas = canvasRef.current;
+// 		if (!canvas || !analyser) return;
+
+// 		const resize = () => {
+// 			canvas.width = canvas.offsetWidth * window.devicePixelRatio;
+// 			canvas.height = canvas.offsetHeight * window.devicePixelRatio;
+// 		};
+// 		resize();
+// 		window.addEventListener("resize", resize);
+
+// 		const ctx = canvas.getContext("2d")!;
+// 		const bufferLength = analyser.frequencyBinCount;
+// 		const dataArray = new Uint8Array(bufferLength);
+
+// 		function draw() {
+// 			rafRef.current = requestAnimationFrame(draw);
+// 			analyser.getByteTimeDomainData(dataArray);
+// 			ctx.clearRect(0, 0, canvas.width, canvas.height);
+// 			const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
+// 			grad.addColorStop(0, "rgba(229,255,0,0.3)");
+// 			grad.addColorStop(0.5, "#e5ff00");
+// 			grad.addColorStop(1, "rgba(229,255,0,0.3)");
+// 			ctx.lineWidth = 2.5 * window.devicePixelRatio;
+// 			ctx.strokeStyle = grad;
+// 			ctx.shadowBlur = 12;
+// 			ctx.shadowColor = "#e5ff00";
+// 			ctx.beginPath();
+// 			const sliceWidth = canvas.width / bufferLength;
+// 			let x = 0;
+// 			for (let i = 0; i < bufferLength; i++) {
+// 				const v = dataArray[i] / 128.0;
+// 				const y = (v * canvas.height) / 2;
+// 				i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+// 				x += sliceWidth;
+// 			}
+// 			ctx.lineTo(canvas.width, canvas.height / 2);
+// 			ctx.stroke();
+// 		}
+// 		draw();
+// 		return () => {
+// 			cancelAnimationFrame(rafRef.current);
+// 			window.removeEventListener("resize", resize);
+// 		};
+// 	}, [analyser]);
+
+// 	return (
+// 		<canvas
+// 			ref={canvasRef}
+// 			style={{display: "block", width: "100%", height: "100%"}}
+// 		/>
+// 	);
+// }
+
 function WaveformCanvas({analyser}: {analyser: AnalyserNode | null}) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const rafRef = useRef<number>(0);
@@ -564,11 +622,15 @@ function WaveformCanvas({analyser}: {analyser: AnalyserNode | null}) {
 		const bufferLength = analyser.frequencyBinCount;
 		const dataArray = new Uint8Array(bufferLength);
 
+		// Capture in local consts so TypeScript knows they are never null inside draw
+		const safeCanvas = canvas;
+		const safeAnalyser = analyser;
+
 		function draw() {
 			rafRef.current = requestAnimationFrame(draw);
-			analyser.getByteTimeDomainData(dataArray);
-			ctx.clearRect(0, 0, canvas.width, canvas.height);
-			const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
+			safeAnalyser.getByteTimeDomainData(dataArray);
+			ctx.clearRect(0, 0, safeCanvas.width, safeCanvas.height);
+			const grad = ctx.createLinearGradient(0, 0, safeCanvas.width, 0);
 			grad.addColorStop(0, "rgba(229,255,0,0.3)");
 			grad.addColorStop(0.5, "#e5ff00");
 			grad.addColorStop(1, "rgba(229,255,0,0.3)");
@@ -577,18 +639,19 @@ function WaveformCanvas({analyser}: {analyser: AnalyserNode | null}) {
 			ctx.shadowBlur = 12;
 			ctx.shadowColor = "#e5ff00";
 			ctx.beginPath();
-			const sliceWidth = canvas.width / bufferLength;
+			const sliceWidth = safeCanvas.width / bufferLength;
 			let x = 0;
 			for (let i = 0; i < bufferLength; i++) {
 				const v = dataArray[i] / 128.0;
-				const y = (v * canvas.height) / 2;
+				const y = (v * safeCanvas.height) / 2;
 				i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
 				x += sliceWidth;
 			}
-			ctx.lineTo(canvas.width, canvas.height / 2);
+			ctx.lineTo(safeCanvas.width, safeCanvas.height / 2);
 			ctx.stroke();
 		}
 		draw();
+
 		return () => {
 			cancelAnimationFrame(rafRef.current);
 			window.removeEventListener("resize", resize);

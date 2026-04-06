@@ -1,37 +1,52 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import Stripe from "stripe";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: "2024-06-20" as any });
-
-const PRICE_IDS: Record<string, string> = {
-  PRO: process.env.STRIPE_PRO_PRICE_ID ?? "",
-  COACH: process.env.STRIPE_COACH_PRICE_ID ?? "",
+const PLAN_CODES: Record<string, string> = {
+  PRO: process.env.PAYSTACK_PRO_PLAN_CODE ?? "",
+  COACH: process.env.PAYSTACK_COACH_PLAN_CODE ?? "",
 };
 
 export async function POST(req: NextRequest) {
   const session = await auth();
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session?.user?.id)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { tier } = await req.json();
-  const priceId = PRICE_IDS[tier];
-  if (!priceId) return NextResponse.json({ error: "Invalid tier" }, { status: 400 });
+  const planCode = PLAN_CODES[tier];
+  if (!planCode)
+    return NextResponse.json({ error: "Invalid tier" }, { status: 400 });
 
   try {
-    const checkout = await stripe.checkout.sessions.create({
-      payment_method_types: ["card"],
-      mode: "subscription",
-      line_items: [{ price: priceId, quantity: 1 }],
-      success_url: `${process.env.NEXTAUTH_URL}/dashboard?upgraded=true`,
-      cancel_url: `${process.env.NEXTAUTH_URL}/pricing`,
-      client_reference_id: session.user.id,
-      metadata: { userId: session.user.id, tier },
-      customer_email: session.user.email ?? undefined,
-    });
+    const response = await fetch(
+      "https://api.paystack.co/transaction/initialize",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: session.user.email,
+          plan: planCode,
+          callback_url: `${process.env.NEXTAUTH_URL}/dashboard?upgraded=true`,
+          metadata: {
+            userId: session.user.id,
+            tier,
+            cancel_action: `${process.env.NEXTAUTH_URL}/pricing`,
+          },
+        }),
+      }
+    );
 
-    return NextResponse.json({ url: checkout.url });
+    const data = await response.json();
+
+    if (!data.status) {
+      return NextResponse.json({ error: data.message }, { status: 400 });
+    }
+
+    return NextResponse.json({ url: data.data.authorization_url });
   } catch (err: any) {
-    console.error("Stripe error:", err);
+    console.error("Paystack error:", err);
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }

@@ -27,7 +27,7 @@ const PLANS = [
 	},
 	{
 		name: "Pro",
-		price: {usd: 5, ghs: 0},
+		price: {usd: 5, ghs: 70},
 		desc: "For serious practitioners",
 		popular: true,
 		features: [
@@ -40,7 +40,7 @@ const PLANS = [
 			"Export PDF reports",
 		],
 		cta: "Get Pro",
-		tier: "PRO",
+		tier: "KS_PRO_PLAN",
 		stripePriceId: process.env.NEXT_PUBLIC_STRIPE_PRO_PRICE_ID,
 	},
 	// {
