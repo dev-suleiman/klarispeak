@@ -35,12 +35,12 @@ export function ScoreChart({ feedback, sessions }: ScoreChartProps) {
       const avg = (key: keyof FeedbackEntry) =>
         (entries.reduce((sum, e) => sum + (e[key] as number), 0) / entries.length) * 20; // convert 1-5 to 0-100
       return {
-        name: s?.title?.slice(0, 15) + "…" ?? sessionId.slice(0, 8),
-        Confidence: +avg("confidenceRating").toFixed(1),
-        Clarity: +avg("clarityRating").toFixed(1),
-        Engagement: +avg("engagementRating").toFixed(1),
-        Pace: +avg("paceRating").toFixed(1),
-      };
+			name: s?.title ? s.title.slice(0, 15) + "…" : sessionId.slice(0, 8),
+			Confidence: +avg("confidenceRating").toFixed(1),
+			Clarity: +avg("clarityRating").toFixed(1),
+			Engagement: +avg("engagementRating").toFixed(1),
+			Pace: +avg("paceRating").toFixed(1),
+		};
     })
     .slice(-6); // last 6 sessions
 
