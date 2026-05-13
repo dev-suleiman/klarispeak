@@ -4,6 +4,14 @@ import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 
+// Log configuration status (only in production for debugging)
+if (process.env.NODE_ENV === "production") {
+  console.log("Auth Configuration:");
+  console.log("- NEXTAUTH_SECRET:", process.env.NEXTAUTH_SECRET ? "✓ Set" : "✗ Missing");
+  console.log("- NEXTAUTH_URL:", process.env.NEXTAUTH_URL || "Using default");
+  console.log("- Database:", process.env.DATABASE_URL ? "✓ Connected" : "✗ Missing");
+}
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   secret: process.env.NEXTAUTH_SECRET,
   trustHost: true,
