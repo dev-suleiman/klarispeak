@@ -1,11 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { deleteDailyRoom } from "@/lib/daily";
 import { awardPoints } from "@/lib/points";
 import {
   SESSION_ATTENDANCE_FULL_PTS,
   SESSION_ATTENDANCE_PARTIAL_PTS,
 } from "@/lib/points-economy";
+
+async function deleteDailyRoomIfPresent(roomName: string | null | undefined) {
+  if (!roomName) return;
+  try {
+    await deleteDailyRoom(roomName);
+  } catch (e) {
+    console.error("deleteDailyRoom:", e);
+  }
+}
 
 export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await auth();
@@ -33,6 +43,7 @@ export async function POST(_req: NextRequest, { params }: { params: { id: string
       where: { id: params.id },
       data: { status: "COMPLETED", endedAt },
     });
+    await deleteDailyRoomIfPresent(s.dailyRoomName);
     return NextResponse.json({ success: true, endedAs: "SCHEDULED" });
   }
 
@@ -82,6 +93,8 @@ export async function POST(_req: NextRequest, { params }: { params: { id: string
     }),
     ...pointsAwards,
   ]);
+
+  await deleteDailyRoomIfPresent(s.dailyRoomName);
 
   return NextResponse.json({ success: true });
 }

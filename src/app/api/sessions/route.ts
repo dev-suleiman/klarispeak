@@ -9,6 +9,7 @@ import {
   FREE_LIVE_MAX_DURATION_MINUTES,
   FREE_LIVE_HOST_SESSIONS_CAP,
   FREE_LIVE_HOST_ROLLING_WINDOW_DAYS,
+  PRO_LIVE_HOST_SESSIONS_CAP,
 } from "@/lib/subscription-config";
 import {
   countHostedLiveSessionsInWindow,
@@ -96,7 +97,20 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           {
             success: false,
-            error: `Free plan: you can host up to ${FREE_LIVE_HOST_SESSIONS_CAP} live sessions per ${FREE_LIVE_HOST_ROLLING_WINDOW_DAYS} days (video usage). Upgrade to Pro for unlimited hosting.`,
+            error: `Free plan: you can host up to ${FREE_LIVE_HOST_SESSIONS_CAP} live sessions per ${FREE_LIVE_HOST_ROLLING_WINDOW_DAYS} days (video usage). Upgrade to Pro for a higher hosting allowance.`,
+          },
+          { status: 403 }
+        );
+      }
+    }
+
+    if (user.subscriptionTier === "PRO") {
+      const hostedInWindow = await countHostedLiveSessionsInWindow(user.id);
+      if (hostedInWindow >= PRO_LIVE_HOST_SESSIONS_CAP) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Pro plan: you can create up to ${PRO_LIVE_HOST_SESSIONS_CAP} hosted live sessions per ${FREE_LIVE_HOST_ROLLING_WINDOW_DAYS} days (keeps video infrastructure sustainable). Older rows roll off as they age out of the window.`,
           },
           { status: 403 }
         );

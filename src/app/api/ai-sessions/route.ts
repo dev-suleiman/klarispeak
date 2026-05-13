@@ -16,10 +16,15 @@ import {
 } from "@/lib/subscription-config";
 import {generateCoachingReport} from "@/lib/claude-ai";
 
+/** ~12–15 min dense speech in characters; blocks paste-bomb token spend. */
+const TRANSCRIPT_RAW_MAX = 32_000;
+/** Studio sessions should not claim multi-hour runs (abuse / bad client). */
+const DURATION_SECS_MAX = 20 * 60;
+
 const schema = z.object({
 	topic: z.string().min(2).max(120),
-	durationSecs: z.number().int().min(30),
-	transcriptRaw: z.string().min(10),
+	durationSecs: z.number().int().min(30).max(DURATION_SECS_MAX),
+	transcriptRaw: z.string().min(10).max(TRANSCRIPT_RAW_MAX),
 	audioUrl: z.string().url().optional(),
 	wordCount: z.number().int().min(1).optional(),
 	avgWpm: z.number().min(1).optional(),

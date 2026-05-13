@@ -12,26 +12,12 @@ import {
 	CheckCircle,
 	ChevronRight,
 } from "lucide-react";
-import {prisma} from "@/lib/db";
 import {auth} from "@/lib/auth";
 import {LandingValueSections} from "@/components/marketing/LandingValueSections";
 import {KlariSpeakMark} from "@/components/brand/KlariSpeakMark";
-import {PRO_AI_MONTHLY_SOFT_CAP} from "@/lib/subscription-config";
-
-async function getStats() {
-	try {
-		const [sessions, users] = await Promise.all([
-			prisma.aISession.count(),
-			prisma.user.count(),
-		]);
-		return {sessions, users};
-	} catch {
-		return {sessions: 1240, users: 892};
-	}
-}
+import {PRO_AI_MONTHLY_SOFT_CAP, PRO_LIVE_HOST_SESSIONS_CAP} from "@/lib/subscription-config";
 
 export default async function LandingPage() {
-	const stats = await getStats();
 	const session = await auth();
 
 	return (
@@ -100,9 +86,12 @@ export default async function LandingPage() {
 							lineHeight: "1.7",
 						}}
 					>
-						Record your presentation. Get instant AI coaching on
-						your pace, clarity, confidence and filler words. No
-						audience needed — just you and your AI coach.
+						Open the studio in your browser (phone or desktop—no
+						install). Speak while live metrics track pace and fillers;
+						then get written coaching from{" "}
+						<span className="text-white/80">your transcript</span>.
+						Optional camera for your own preview—analysis is
+						transcript-first, not body language.
 					</p>
 
 					{/* CTAs */}
@@ -136,34 +125,37 @@ export default async function LandingPage() {
 						</Link>
 					</div>
 
-					{/* Social proof numbers */}
-					<div className="flex flex-wrap justify-center gap-6 animate-float-up delay-400">
+					{/* Value strip — no vanity counters */}
+					<div className="flex flex-wrap justify-center gap-4 animate-float-up delay-400 max-w-3xl mx-auto">
 						{[
 							{
-								n: `${stats.sessions.toLocaleString()}+`,
-								label: "AI sessions created",
+								title: "Live audience rooms",
+								body: "Host or join real people for structured feedback—not only solo AI.",
 							},
 							{
-								n: `${stats.users.toLocaleString()}+`,
-								label: "Active speakers",
+								title: "Transcript-first coaching",
+								body: "WPM, fillers, and pacing from what you said—clear, actionable debriefs.",
 							},
-							{n: `${PRO_AI_MONTHLY_SOFT_CAP}/mo`, label: "Pro AI fair use"},
+							{
+								title: "Pro: serious volume",
+								body: `Up to ${PRO_AI_MONTHLY_SOFT_CAP} full reports / 30 days (fair use), plus Shop top-ups.`,
+							},
 						].map((s) => (
 							<div
-								key={s.label}
-								className="text-center px-6 py-3 rounded-xl glass"
+								key={s.title}
+								className="text-left px-5 py-4 rounded-xl glass min-w-[220px] max-w-xs flex-1"
 								style={{
 									border: "1px solid rgba(255,255,255,0.06)",
 								}}
 							>
-								<p className="font-display font-700 text-2xl text-white">
-									{s.n}
+								<p className="font-display font-700 text-sm text-white mb-1">
+									{s.title}
 								</p>
 								<p
-									className="text-xs mt-0.5"
+									className="text-xs leading-relaxed"
 									style={{color: "rgba(255,255,255,0.4)"}}
 								>
-									{s.label}
+									{s.body}
 								</p>
 							</div>
 						))}
@@ -226,8 +218,8 @@ export default async function LandingPage() {
 								n: "01",
 								icon: Mic2,
 								color: "#e5ff00",
-								title: "Choose audio or video",
-								desc: "Start a session in audio-only mode or enable your camera for full video analysis. Pick your topic and hit record.",
+								title: "Choose audio or optional camera",
+								desc: "Audio-only or turn the camera on for your own rehearsal mirror. Pick a topic, hit record—written coaching comes from your transcript and delivery metrics, not facial scoring.",
 							},
 							{
 								n: "02",
@@ -325,8 +317,8 @@ export default async function LandingPage() {
 									"Real-time WPM counter with ideal range indicator",
 									"Filler words caught and counted live",
 									"Silence detection & pause mapping",
-									"Audio-only or video recording modes",
-									"60-second AI coaching report delivery",
+									"Audio-only or optional camera rehearsal",
+									"Written coaching from your transcript—fast turnaround",
 								].map((f) => (
 									<li
 										key={f}
@@ -545,11 +537,20 @@ export default async function LandingPage() {
 						Upgrade when ready.
 					</h2>
 					<p
-						className="mb-16 text-base"
+						className="mb-16 text-base max-w-2xl mx-auto"
 						style={{color: "rgba(255,255,255,0.4)"}}
 					>
-						5 AI coaching sessions free every month. No credit card
-						required.
+						Free includes{" "}
+						<strong className="text-white/80">
+							5 completed studio runs per month
+						</strong>{" "}
+						(30-day reset): each run uses the full-screen studio with
+						live WPM, fillers, and transcript, then one{" "}
+						<strong className="text-white/80">
+							compact written insight
+						</strong>
+						. Pro unlocks deeper full reports and higher monthly
+						volume. No credit card to start.
 					</p>
 
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mx-auto">
@@ -560,11 +561,11 @@ export default async function LandingPage() {
 								per: "",
 								desc: "Perfect to get started",
 								features: [
-									"5 AI coaching sessions/month",
-									"Audio & video recording",
-									"Full coaching report",
-									"Filler word detection",
-									"WPM analysis",
+									"5 completed studio runs / month (compact insight each time)",
+									"Live WPM, fillers & transcript in the studio every run",
+									"Audio or optional camera (coaching is transcript-first)",
+									"Live audience: join free; host within Free tier caps",
+									"Shop packs if you need more runs (sign in to buy)",
 								],
 								cta: "Start Free",
 								ctaLink: "/register",
@@ -576,11 +577,11 @@ export default async function LandingPage() {
 								per: "/mo",
 								desc: "For committed speakers",
 								features: [
-									`${PRO_AI_MONTHLY_SOFT_CAP} AI sessions / 30 days (fair use)`,
-									"Session recordings saved",
-									"Historical score tracking",
-									"Live audience sessions (25 ppl)",
-									"Priority report generation",
+									`${PRO_AI_MONTHLY_SOFT_CAP} completed runs / 30 days (fair use) + full reports`,
+									"Studio history, compare takes, export report",
+									`Hosted live: up to ${PRO_LIVE_HOST_SESSIONS_CAP} new rooms / 30 days (10–15 min) · up to 8 audience seats`,
+									"Points-free hosting on Pro; Shop for extra AI volume",
+									"Priority-style throughput on coaching generation",
 								],
 								cta: "Get Pro",
 								ctaLink: "/pricing",
@@ -789,11 +790,12 @@ export default async function LandingPage() {
 						Ready to level up?
 					</h2>
 					<p
-						className="text-lg mb-10"
+						className="text-lg mb-10 max-w-xl mx-auto"
 						style={{color: "rgba(255,255,255,0.4)"}}
 					>
-						5 free AI coaching sessions every month. No credit card.
-						No fluff.
+						Five free completed studio runs each month with compact
+						insights—live metrics every time. No credit card. No
+						fluff.
 					</p>
 					<Link href={session?.user ? "/ai-practice" : "/register"}>
 						<button

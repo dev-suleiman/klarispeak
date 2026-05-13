@@ -1021,8 +1021,9 @@ export default function AIPracticePage() {
 							className="text-base"
 							style={{color: "rgba(255,255,255,0.4)"}}
 						>
-							5 free sessions every month. Pick a topic. Hit
-							record. Get coached.
+							5 free completed studio runs per month (30-day reset):
+							live WPM, fillers, and transcript every time, then a
+							compact written insight. Pick a topic and hit record.
 						</p>
 					</div>
 

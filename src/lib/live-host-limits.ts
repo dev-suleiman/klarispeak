@@ -4,6 +4,7 @@ import {
   FREE_LIVE_HOST_ROLLING_WINDOW_DAYS,
   FREE_LIVE_HOST_SESSIONS_CAP,
   FREE_LIVE_MAX_DURATION_MINUTES,
+  PRO_LIVE_HOST_SESSIONS_CAP,
 } from "@/lib/subscription-config";
 
 function liveHostRollingWindowStart(): Date {
@@ -45,6 +46,16 @@ export async function getLiveHostingSummary(
       rollingWindowDays: FREE_LIVE_HOST_ROLLING_WINDOW_DAYS,
     };
   }
+  if (tier === "PRO") {
+    return {
+      sessionsUsed,
+      sessionsCap: PRO_LIVE_HOST_SESSIONS_CAP,
+      maxDurationMinutes: 15,
+      canHost: sessionsUsed < PRO_LIVE_HOST_SESSIONS_CAP,
+      rollingWindowDays: FREE_LIVE_HOST_ROLLING_WINDOW_DAYS,
+    };
+  }
+  // COACH (and any future paid tier you treat as unlimited live creates)
   return {
     sessionsUsed,
     sessionsCap: null,

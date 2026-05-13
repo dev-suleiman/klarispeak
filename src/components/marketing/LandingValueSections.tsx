@@ -1,5 +1,5 @@
 import Link from "next/link";
-import {ArrowRight, Quote} from "lucide-react";
+import {ArrowRight, CheckCircle} from "lucide-react";
 
 const PERSONAS = [
 	{id: "founders", label: "Founders", blurb: "Fundraising & board updates"},
@@ -216,58 +216,54 @@ export function LandingValueSections() {
 				</div>
 			</section>
 
-			{/* Social-style proof strip */}
+			{/* What you get — factual, no fabricated testimonials */}
 			<section className="py-20 px-5 border-t border-white/[0.06]">
 				<div className="max-w-5xl mx-auto">
 					<p
 						className="text-xs font-semibold uppercase tracking-widest text-center mb-10"
 						style={{color: "rgba(229,255,0,0.7)"}}
 					>
-						Why speakers stick with it
+						What you get
 					</p>
 					<div className="grid md:grid-cols-3 gap-6">
 						{[
 							{
-								q: "The WPM and filler breakdown made it obvious what to fix first.",
-								a: "Product lead",
+								title: "Live metrics",
+								body: "WPM, fillers, and transcript in the studio so you see habits as they happen—not only after the fact.",
 							},
 							{
-								q: "I rehearsed my board update twice and walked in calm for the real one.",
-								a: "Engineering manager",
+								title: "Written debrief",
+								body: "Each completed run produces coaching tied to your own words and pacing, with concrete next steps.",
 							},
 							{
-								q: "Live sessions plus AI reports = feedback I can actually act on.",
-								a: "Consultant",
+								title: "Live rooms",
+								body: "Optional audience practice: host or join real sessions when you want human reactions, not only AI.",
 							},
 						].map((t) => (
 							<div
-								key={t.a}
+								key={t.title}
 								className="rounded-2xl p-6"
 								style={{
 									background: "rgba(255,255,255,0.02)",
 									border: "1px solid rgba(255,255,255,0.06)",
 								}}
 							>
-								<Quote
-									className="w-8 h-8 mb-4 opacity-30"
-									style={{color: "#e5ff00"}}
+								<CheckCircle
+									className="w-8 h-8 mb-4"
+									style={{color: "#e5ff00", opacity: 0.85}}
 								/>
-								<p className="text-sm leading-relaxed text-white/85 mb-4">
-									{t.q}
+								<p className="font-display font-700 text-lg text-white mb-2">
+									{t.title}
 								</p>
-								<p className="text-xs" style={{color: "rgba(255,255,255,0.35)"}}>
-									{t.a} · early KlariSpeak user
+								<p
+									className="text-sm leading-relaxed"
+									style={{color: "rgba(255,255,255,0.55)"}}
+								>
+									{t.body}
 								</p>
 							</div>
 						))}
 					</div>
-					<p
-						className="text-center text-xs mt-10 max-w-2xl mx-auto"
-						style={{color: "rgba(255,255,255,0.25)"}}
-					>
-						Quotes reflect beta feedback patterns; not endorsements by
-						third-party brands or public figures.
-					</p>
 				</div>
 			</section>
 		</>

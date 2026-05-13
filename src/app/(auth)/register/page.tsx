@@ -95,7 +95,7 @@ export default function RegisterPage() {
 					</h2>
 					<div className="space-y-4">
 						{[
-							{n: "5", label: "Free AI sessions/month"},
+							{n: "5", label: "Free completed runs / month"},
 							{n: String(WELCOME_POINTS), label: "Welcome points"},
 							{n: "A–F", label: "Graded across 4 dimensions"},
 						].map((s) => (

@@ -15,6 +15,7 @@ import {
   FREE_LIVE_HOST_ROLLING_WINDOW_DAYS,
   FREE_LIVE_HOST_SESSIONS_CAP,
   FREE_LIVE_MAX_DURATION_MINUTES,
+  PRO_LIVE_HOST_SESSIONS_CAP,
 } from "@/lib/subscription-config";
 
 const TOPICS = ["Business & Finance", "Technology", "Leadership & Management", "Entrepreneurship", "Education", "Health & Wellness", "Arts & Culture", "Science", "Personal Development", "Other"];
@@ -72,7 +73,8 @@ export default function CreateSessionPage() {
   const pointsCost = calculatePointsCost(form.durationMinutes, form.maxAudienceSize);
   const balance = session?.user?.pointsBalance ?? 0;
   const canAfford = !isFreeTier || balance >= pointsCost;
-  const hostQuotaBlocks = isFreeTier && hosting && !hosting.canHost;
+  const hostQuotaBlocks =
+    hosting != null && hosting.sessionsCap != null && !hosting.canHost;
   const canSubmit = canAfford && !hostQuotaBlocks;
 
   function update(key: string, value: string | number | boolean) {
@@ -89,7 +91,9 @@ export default function CreateSessionPage() {
     if (hostQuotaBlocks) {
       addToast({
         type: "error",
-        message: `Free plan allows ${FREE_LIVE_HOST_SESSIONS_CAP} hosted live sessions per ${FREE_LIVE_HOST_ROLLING_WINDOW_DAYS} days. Upgrade to Pro for unlimited hosting.`,
+        message: isFreeTier
+          ? `Free plan allows ${FREE_LIVE_HOST_SESSIONS_CAP} hosted live sessions per ${FREE_LIVE_HOST_ROLLING_WINDOW_DAYS} days. Upgrade to Pro for a higher allowance.`
+          : `Pro plan allows ${PRO_LIVE_HOST_SESSIONS_CAP} new hosted sessions per ${FREE_LIVE_HOST_ROLLING_WINDOW_DAYS} days. Older sessions roll out of the window over time.`,
       });
       return;
     }
@@ -204,7 +208,7 @@ export default function CreateSessionPage() {
           </div>
         </Card>
 
-        {isFreeTier && hosting && (
+        {hosting != null && hosting.sessionsCap != null && (
           <Card
             className={
               hosting.canHost
@@ -215,20 +219,30 @@ export default function CreateSessionPage() {
             <div className="flex items-start gap-3">
               <Info className={`mt-0.5 size-5 shrink-0 ${hosting.canHost ? "text-primary" : "text-destructive"}`} />
               <div className="min-w-0 flex-1 text-sm">
-                <p className="font-semibold text-foreground">Free live hosting quota</p>
+                <p className="font-semibold text-foreground">
+                  {isFreeTier ? "Free live hosting quota" : "Pro live hosting quota"}
+                </p>
                 <p className="mt-1 text-muted-foreground">
-                  You&apos;ve hosted{" "}
+                  You&apos;ve created{" "}
                   <span className="font-medium text-foreground">
                     {hosting.sessionsUsed} / {hosting.sessionsCap}
                   </span>{" "}
-                  live sessions in the last {hosting.rollingWindowDays} days (video infrastructure). Shorter slots and a rolling cap keep the Free tier sustainable.
+                  hosted live sessions in the last {hosting.rollingWindowDays} days (video infrastructure).{" "}
+                  {isFreeTier
+                    ? "Shorter slots and a rolling cap keep the Free tier sustainable."
+                    : "This cap limits worst-case video cost while staying generous for normal hosts."}
                 </p>
-                {!hosting.canHost && (
+                {!hosting.canHost && isFreeTier && (
                   <p className="mt-2">
                     <Link href="/pricing" className="font-semibold text-primary underline-offset-4 hover:underline">
                       Upgrade to Pro
                     </Link>{" "}
-                    for unlimited hosted live sessions and 15-minute slots.
+                    for more hosted sessions per month and 15-minute slots.
+                  </p>
+                )}
+                {!hosting.canHost && !isFreeTier && (
+                  <p className="mt-2 text-muted-foreground">
+                    Wait until older hosted sessions fall outside the rolling window, or contact support if you need a higher volume (e.g. clubs and programs).
                   </p>
                 )}
               </div>
@@ -257,7 +271,7 @@ export default function CreateSessionPage() {
               )}
               {hostQuotaBlocks && (
                 <p className="text-sm text-destructive font-medium mt-1">
-                  Hosting limit reached for your Free plan this period. See quota above or upgrade to Pro.
+                  Hosting limit reached for this rolling window. See quota above.
                 </p>
               )}
               {canSubmit && isFreeTier && (

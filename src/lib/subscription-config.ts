@@ -23,3 +23,12 @@ export const FREE_LIVE_HOST_ROLLING_WINDOW_DAYS = 30;
 export const FREE_LIVE_HOST_SESSIONS_CAP = 3;
 /** Free hosts cannot schedule 15-minute slots (only Pro/Coach). */
 export const FREE_LIVE_MAX_DURATION_MINUTES = 10;
+
+/**
+ * Pro presenters: max **new** hosted `PresentationSession` rows per rolling window
+ * (same calendar window as {@link FREE_LIVE_HOST_ROLLING_WINDOW_DAYS}). Caps the
+ * worst-case Daily.co bill while staying generous for normal hosts. **COACH** is
+ * uncapped (`null` behavior in {@link getLiveHostingSummary}).
+ * Tune up/down as your Daily invoice warrants.
+ */
+export const PRO_LIVE_HOST_SESSIONS_CAP = 80;
