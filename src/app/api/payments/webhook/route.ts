@@ -1,41 +1,94 @@
 import { NextRequest, NextResponse } from "next/server";
-import Stripe from "stripe";
+import crypto from "crypto";
 import { prisma } from "@/lib/db";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: "2024-06-20" as any });
-
 export async function POST(req: NextRequest) {
-  const body = await req.text();
-  const sig = req.headers.get("stripe-signature")!;
-
-  let event: Stripe.Event;
   try {
-    event = stripe.webhooks.constructEvent(body, sig, process.env.STRIPE_WEBHOOK_SECRET!);
-  } catch (err: any) {
-    return NextResponse.json({ error: `Webhook error: ${err.message}` }, { status: 400 });
-  }
+    const body = await req.text();
+    const signature = req.headers.get("x-paystack-signature");
 
-  if (event.type === "checkout.session.completed") {
-    const session = event.data.object as Stripe.Checkout.Session;
-    const userId = session.metadata?.userId;
-    const tier = session.metadata?.tier as "PRO" | undefined;
-
-    if (userId && tier) {
-      await prisma.user.update({
-        where: { id: userId },
-        data: { subscriptionTier: tier, stripeCustomerId: session.customer as string },
-      });
+    // Verify webhook signature using HMAC-SHA512
+    if (!signature) {
+      return NextResponse.json(
+        { error: "Missing signature" },
+        { status: 400 }
+      );
     }
-  }
 
-  if (event.type === "customer.subscription.deleted") {
-    const sub = event.data.object as Stripe.Subscription;
-    const customer = sub.customer as string;
-    await prisma.user.updateMany({
-      where: { stripeCustomerId: customer },
-      data: { subscriptionTier: "FREE" },
-    });
-  }
+    const secret = process.env.PAYSTACK_SECRET_KEY;
+    if (!secret) {
+      console.error("PAYSTACK_SECRET_KEY not configured");
+      return NextResponse.json(
+        { error: "Webhook not configured" },
+        { status: 500 }
+      );
+    }
 
-  return NextResponse.json({ received: true });
+    const hash = crypto
+      .createHmac("sha512", secret)
+      .update(body)
+      .digest("hex");
+
+    if (hash !== signature) {
+      console.error("Invalid webhook signature");
+      return NextResponse.json(
+        { error: "Invalid signature" },
+        { status: 401 }
+      );
+    }
+
+    const event = JSON.parse(body);
+
+    // Handle successful payment
+    if (event.event === "charge.success") {
+      const data = event.data;
+      const metadata = data.metadata || {};
+      const userId = metadata.userId;
+      const tier = metadata.tier;
+
+      if (userId && tier === "PRO") {
+        await prisma.user.update({
+          where: { id: userId },
+          data: { subscriptionTier: "PRO" },
+        });
+      }
+    }
+
+    // Handle subscription renewal
+    if (event.event === "subscription.create" || event.event === "subscription.renew") {
+      const data = event.data;
+      const metadata = data.metadata || {};
+      const userId = metadata.userId;
+      const tier = metadata.tier;
+
+      if (userId && tier === "PRO") {
+        await prisma.user.update({
+          where: { id: userId },
+          data: { subscriptionTier: "PRO" },
+        });
+      }
+    }
+
+    // Handle subscription cancellation
+    if (event.event === "subscription.disable") {
+      const data = event.data;
+      const metadata = data.metadata || {};
+      const userId = metadata.userId;
+
+      if (userId) {
+        await prisma.user.update({
+          where: { id: userId },
+          data: { subscriptionTier: "FREE" },
+        });
+      }
+    }
+
+    return NextResponse.json({ received: true });
+  } catch (err: any) {
+    console.error("Webhook error:", err);
+    return NextResponse.json(
+      { error: `Webhook error: ${err.message}` },
+      { status: 500 }
+    );
+  }
 }
