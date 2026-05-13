@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
     const userId = session.metadata?.userId;
-    const tier = session.metadata?.tier as "PRO" | "COACH" | undefined;
+    const tier = session.metadata?.tier as "PRO" | undefined;
 
     if (userId && tier) {
       await prisma.user.update({

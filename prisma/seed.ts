@@ -1,4 +1,4 @@
-import { PrismaClient, SessionStatus, SubscriptionTier } from "@prisma/client";
+import { PrismaClient, SubscriptionTier } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
@@ -10,24 +10,24 @@ async function main() {
   const passwordHash = await bcrypt.hash("password123", 10);
 
   const alice = await prisma.user.upsert({
-    where: { email: "alice@speakup.app" },
+    where: { email: "alice@klarispeak.app" },
     update: {},
     create: {
-      email: "alice@speakup.app",
+      email: "alice@klarispeak.app",
       passwordHash,
       name: "Alice Johnson",
       bio: "Product Manager | Aspiring Public Speaker",
       emailVerified: true,
       pointsBalance: 120,
-      subscriptionTier: SubscriptionTier.PRO,
+      subscriptionTier: "PRO",
     },
   });
 
   const bob = await prisma.user.upsert({
-    where: { email: "bob@speakup.app" },
+    where: { email: "bob@klarispeak.app" },
     update: {},
     create: {
-      email: "bob@speakup.app",
+      email: "bob@klarispeak.app",
       passwordHash,
       name: "Bob Chen",
       bio: "Software Engineer | TEDx Attendee",
@@ -37,24 +37,24 @@ async function main() {
   });
 
   const carol = await prisma.user.upsert({
-    where: { email: "carol@speakup.app" },
+    where: { email: "carol@klarispeak.app" },
     update: {},
     create: {
-      email: "carol@speakup.app",
+      email: "carol@klarispeak.app",
       passwordHash,
       name: "Carol Mensah",
       bio: "Entrepreneur | Pitch Competition Winner",
       emailVerified: true,
       pointsBalance: 200,
-      subscriptionTier: SubscriptionTier.COACH,
+      subscriptionTier: "PRO",
     },
   });
 
   const david = await prisma.user.upsert({
-    where: { email: "david@speakup.app" },
+    where: { email: "david@klarispeak.app" },
     update: {},
     create: {
-      email: "david@speakup.app",
+      email: "david@klarispeak.app",
       passwordHash,
       name: "David Osei",
       bio: "PhD Candidate | Conference Speaker",
@@ -64,10 +64,10 @@ async function main() {
   });
 
   const emma = await prisma.user.upsert({
-    where: { email: "emma@speakup.app" },
+    where: { email: "emma@klarispeak.app" },
     update: {},
     create: {
-      email: "emma@speakup.app",
+      email: "emma@klarispeak.app",
       passwordHash,
       name: "Emma Williams",
       bio: "Marketing Lead | Story-driven communicator",
@@ -94,7 +94,7 @@ async function main() {
         "Join me as I walk through my experience of building a tech startup from idea to launch in under a month. I'll cover lessons learned, mistakes made, and what I would do differently.",
       durationMinutes: 15,
       maxAudienceSize: 8,
-      status: SessionStatus.LIVE,
+      status: "LIVE",
       scheduledAt: new Date(now.getTime() - 5 * 60 * 1000),
       startedAt: new Date(now.getTime() - 5 * 60 * 1000),
       dailyRoomName: "speakup-live-demo",
@@ -116,7 +116,7 @@ async function main() {
         "Practical strategies for staying connected and communicating clearly when your team is distributed across time zones.",
       durationMinutes: 10,
       maxAudienceSize: 5,
-      status: SessionStatus.SCHEDULED,
+      status: "SCHEDULED",
       scheduledAt: inTwoHours,
       pointsCost: 30,
     },
@@ -135,7 +135,7 @@ async function main() {
         "What separates a funded pitch from a forgotten one? I break down the key elements that make investors say yes.",
       durationMinutes: 15,
       maxAudienceSize: 8,
-      status: SessionStatus.COMPLETED,
+      status: "COMPLETED",
       scheduledAt: yesterday,
       startedAt: yesterday,
       endedAt: new Date(yesterday.getTime() + 15 * 60 * 1000),
@@ -227,13 +227,13 @@ async function main() {
   // Add point transactions
   await prisma.pointTransaction.createMany({
     data: [
-      { userId: alice.id, amount: 50, type: "WELCOME_BONUS", description: "Welcome to SpeakUp!" },
+      { userId: alice.id, amount: 50, type: "WELCOME_BONUS", description: "Welcome to KlariSpeak!" },
       { userId: alice.id, amount: 20, type: "SESSION_ATTENDANCE", description: "Attended: The Art of the Investor Pitch", sessionId: completedSession.id },
       { userId: alice.id, amount: 15, type: "FEEDBACK_SUBMITTED", description: "Feedback submitted for: The Art of the Investor Pitch", sessionId: completedSession.id },
       { userId: alice.id, amount: -80, type: "SESSION_CREATED", description: "Created session: How I Built a Startup in 30 Days", sessionId: liveSession.id },
-      { userId: bob.id, amount: 50, type: "WELCOME_BONUS", description: "Welcome to SpeakUp!" },
+      { userId: bob.id, amount: 50, type: "WELCOME_BONUS", description: "Welcome to KlariSpeak!" },
       { userId: bob.id, amount: -30, type: "SESSION_CREATED", description: "Created session: Effective Communication in Remote Teams", sessionId: upcomingSession.id },
-      { userId: carol.id, amount: 50, type: "WELCOME_BONUS", description: "Welcome to SpeakUp!" },
+      { userId: carol.id, amount: 50, type: "WELCOME_BONUS", description: "Welcome to KlariSpeak!" },
       { userId: carol.id, amount: 20, type: "SESSION_ATTENDANCE", description: "Attended: How I Built a Startup in 30 Days", sessionId: liveSession.id },
     ],
     skipDuplicates: true,
@@ -241,11 +241,11 @@ async function main() {
 
   console.log("✅ Seed complete!");
   console.log("\n📧 Test accounts (password: password123):");
-  console.log("  alice@speakup.app (Pro tier, 120 pts)");
-  console.log("  bob@speakup.app (Free tier, 85 pts)");
-  console.log("  carol@speakup.app (Coach tier, 200 pts)");
-  console.log("  david@speakup.app (Free tier, 60 pts)");
-  console.log("  emma@speakup.app (Free tier, 45 pts)");
+  console.log("  alice@klarispeak.app (Pro tier, 120 pts)")
+  console.log("  bob@klarispeak.app (Free tier, 85 pts)")
+  console.log("  carol@klarispeak.app (Pro tier, 200 pts)")
+  console.log("  david@klarispeak.app (Free tier, 60 pts)")
+  console.log("  emma@klarispeak.app (Free tier, 45 pts)");
 }
 
 main()

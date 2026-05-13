@@ -17,8 +17,8 @@
 		"@anthropic-ai/sdk": "^0.39.0",
 		"@auth/prisma-adapter": "^2.7.4",
 		"@daily-co/daily-js": "^0.73.0",
+		"@next/swc-win32-x64-msvc": "^16.2.6",
 		"@prisma/client": "^6.5.0",
-		"pusher-js": "^8.4.0",
 		"bcryptjs": "^2.4.3",
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
@@ -28,6 +28,7 @@
 		"next": "14.2.28",
 		"next-auth": "^5.0.0-beta.25",
 		"pusher": "^5.2.0",
+		"pusher-js": "^8.4.0",
 		"react": "^18",
 		"react-dom": "^18",
 		"react-hook-form": "^7.55.0",
@@ -40,6 +41,7 @@
 		"zustand": "^5.0.3"
 	},
 	"devDependencies": {
+		"@tailwindcss/postcss": "^4.0.0",
 		"@types/bcryptjs": "^2.4.6",
 		"@types/node": "^20",
 		"@types/react": "^18",
@@ -47,10 +49,9 @@
 		"eslint": "^8",
 		"eslint-config-next": "14.2.28",
 		"prisma": "^6.5.0",
+		"tailwindcss": "^4.0.0",
 		"ts-node": "^10.9.2",
-		"typescript": "^5",
-		"@tailwindcss/postcss": "^4.0.0",
-		"tailwindcss": "^4.0.0"
+		"typescript": "^5"
 	},
 	"prisma": {
 		"seed": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts"

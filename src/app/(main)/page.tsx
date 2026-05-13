@@ -1,21 +1,37 @@
 import Link from "next/link";
-import { Brain, Mic2, Play, ArrowRight, Star, Zap, BarChart3, Users, Clock, CheckCircle, ChevronRight } from "lucide-react";
-import { prisma } from "@/lib/db";
+import {
+	Brain,
+	Mic2,
+	Play,
+	ArrowRight,
+	Star,
+	Zap,
+	BarChart3,
+	Users,
+	Clock,
+	CheckCircle,
+	ChevronRight,
+} from "lucide-react";
+import {prisma} from "@/lib/db";
+import {auth} from "@/lib/auth";
 
 async function getStats() {
-  try {
-    const [sessions, users] = await Promise.all([
-      prisma.aISession.count(),
-      prisma.user.count(),
-    ]);
-    return { sessions, users };
-  } catch { return { sessions: 1240, users: 892 }; }
+	try {
+		const [sessions, users] = await Promise.all([
+			prisma.aISession.count(),
+			prisma.user.count(),
+		]);
+		return {sessions, users};
+	} catch {
+		return {sessions: 1240, users: 892};
+	}
 }
 
 export default async function LandingPage() {
-  const stats = await getStats();
+	const stats = await getStats();
+	const session = await auth();
 
-  return (
+	return (
 		<div
 			className="flex flex-col w-full overflow-x-hidden"
 			style={{background: "#09090b"}}
@@ -88,7 +104,9 @@ export default async function LandingPage() {
 
 					{/* CTAs */}
 					<div className="flex flex-col sm:flex-row gap-3 justify-center items-center mb-16 animate-float-up delay-300">
-						<Link href="/register">
+						<Link
+							href={session?.user ? "/ai-practice" : "/register"}
+						>
 							<button
 								className="flex items-center gap-2.5 px-7 py-3.5 rounded-xl font-semibold text-base hover-lift"
 								style={{
@@ -318,7 +336,11 @@ export default async function LandingPage() {
 									</li>
 								))}
 							</ul>
-							<Link href="/register">
+							<Link
+								href={
+									session?.user ? "/ai-practice" : "/register"
+								}
+							>
 								<button
 									className="flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm hover-lift"
 									style={{
@@ -525,7 +547,7 @@ export default async function LandingPage() {
 						required.
 					</p>
 
-					<div className="grid md:grid-cols-3 gap-4">
+					<div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl mx-auto">
 						{[
 							{
 								name: "Free",
@@ -545,7 +567,7 @@ export default async function LandingPage() {
 							},
 							{
 								name: "Pro",
-								price: "$9",
+								price: "$7",
 								per: "/mo",
 								desc: "For committed speakers",
 								features: [
@@ -558,22 +580,6 @@ export default async function LandingPage() {
 								cta: "Get Pro",
 								ctaLink: "/pricing",
 								highlight: true,
-							},
-							{
-								name: "Coach",
-								price: "$29",
-								per: "/mo",
-								desc: "For speaking coaches",
-								features: [
-									"Everything in Pro",
-									"Manage student roster",
-									"Coach dashboard",
-									"Custom feedback forms",
-									"Live sessions up to 100 ppl",
-								],
-								cta: "Get Coach",
-								ctaLink: "/pricing",
-								highlight: false,
 							},
 						].map((plan) => (
 							<div
@@ -700,7 +706,7 @@ export default async function LandingPage() {
 								icon: Users,
 								title: "Live Audience Sessions",
 								desc: "Host live presentations to real audiences and collect structured feedback from every attendee.",
-								tag: "Pro & Coach",
+								tag: "Pro only",
 							},
 							{
 								icon: BarChart3,
@@ -709,10 +715,10 @@ export default async function LandingPage() {
 								tag: "All tiers",
 							},
 							{
-								icon: Star,
-								title: "Coach Dashboard",
-								desc: "Manage student rosters, assign sessions, and track cohort progress with detailed analytics.",
-								tag: "Coach only",
+								icon: Clock,
+								title: "Session Recordings & History",
+								desc: "All your sessions are saved forever with full transcripts. Track your progress over time and review past performances.",
+								tag: "Pro only",
 							},
 						].map((f) => (
 							<div
@@ -784,7 +790,7 @@ export default async function LandingPage() {
 						5 free AI coaching sessions every month. No credit card.
 						No fluff.
 					</p>
-					<Link href="/register">
+					<Link href={session?.user ? "/ai-practice" : "/register"}>
 						<button
 							className="group flex items-center gap-3 px-8 py-4 rounded-xl font-bold text-lg mx-auto hover-lift"
 							style={{
@@ -818,14 +824,14 @@ export default async function LandingPage() {
 							/>
 						</div>
 						<span className="font-display font-700 text-white">
-							SpeakUp
+							KlariSpeak
 						</span>
 					</div>
 					<p
 						className="text-xs"
 						style={{color: "rgba(255,255,255,0.25)"}}
 					>
-						© 2026 SpeakUp. AI-powered presentation coaching.
+						© 2026 KlariSpeak. AI-powered presentation coaching.
 					</p>
 					<div
 						className="flex gap-5 text-xs"
@@ -853,5 +859,5 @@ export default async function LandingPage() {
 				</div>
 			</footer>
 		</div>
-  );
+	);
 }

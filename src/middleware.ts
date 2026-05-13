@@ -14,10 +14,12 @@ export function middleware(req: NextRequest) {
 
   if (!isProtected) return NextResponse.next();
 
-  // Check for any NextAuth session cookie (works for both JWT strategies)
+  // Check for any NextAuth session cookie (works for both JWT and database strategies)
   const sessionCookie =
-    req.cookies.get("next-auth.session-token") ??
-    req.cookies.get("__Secure-next-auth.session-token");
+    req.cookies.get("__Host-authjs.session-token") ??
+    req.cookies.get("authjs.session-token") ??
+    req.cookies.get("__Secure-next-auth.session-token") ??
+    req.cookies.get("next-auth.session-token");
 
   if (!sessionCookie) {
     const loginUrl = new URL("/login", req.url);

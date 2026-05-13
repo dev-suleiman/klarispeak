@@ -1,16 +1,19 @@
 import { prisma } from "@/lib/db";
 
+// Points system for LIVE SESSIONS ONLY
+// AI session purchases are handled separately in ai-sessions.ts
 export const POINTS = {
-  WELCOME_BONUS: 50,
+  WELCOME_BONUS: 5,
+  SESSION_CREATION_BASIC: 2,
+  SESSION_CREATION_PREMIUM: 5,
   SESSION_FULL_ATTENDANCE: 20,
   SESSION_PARTIAL_ATTENDANCE: 10,
-  FEEDBACK_SUBMITTED: 15,
+  FEEDBACK_SUBMITTED: 2,
   HIGH_QUALITY_FEEDBACK_BONUS: 5,
   HELPFUL_FEEDBACK_BONUS: 3,
   WEEKLY_STREAK_BONUS: 25,
   REFERRAL_BONUS: 30,
   PROFILE_COMPLETE: 10,
-  AI_SESSION_COST: 40,
 } as const;
 
 export async function awardPoints(

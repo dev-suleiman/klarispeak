@@ -32,4 +32,4 @@ export type PresenterStats = {
 
 export type ApiResponse<T = unknown> = { success: true; data: T } | { success: false; error: string };
 export type SessionFilter = "all" | "live" | "upcoming" | "completed";
-export type SubscriptionTier = "FREE" | "PRO" | "COACH";
+export type SubscriptionTier = "FREE" | "PRO";

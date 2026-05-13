@@ -101,6 +101,7 @@ export async function POST(req: NextRequest) {
         durationMinutes: data.durationMinutes,
         maxAudienceSize: data.maxAudienceSize,
         scheduledAt: new Date(data.scheduledAt),
+        presenterTimezone: user.userTimezone,
         isPrivate: data.isPrivate,
         inviteCode: data.isPrivate ? generateInviteCode() : undefined,
         dailyRoomName,

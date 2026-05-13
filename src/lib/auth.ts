@@ -52,7 +52,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             },
           });
           await prisma.pointTransaction.create({
-            data: { userId: newUser.id, amount: 50, type: "WELCOME_BONUS", description: "Welcome to SpeakUp! 🎉" },
+            data: { userId: newUser.id, amount: 50, type: "WELCOME_BONUS", description: "Welcome to KlariSpeak! 🎉" },
           });
           user.id = newUser.id;
         } else {

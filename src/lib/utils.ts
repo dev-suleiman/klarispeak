@@ -39,12 +39,13 @@ export function formatRelativeTime(date: Date | string): string {
 }
 
 export function getPointsCost(durationMinutes: number, maxAudienceSize: number): number {
-  if (durationMinutes <= 10 && maxAudienceSize <= 5) return 30;
-  if (durationMinutes <= 10 && maxAudienceSize <= 8) return 50;
-  if (durationMinutes <= 15 && maxAudienceSize <= 5) return 50;
-  if (durationMinutes <= 15 && maxAudienceSize <= 8) return 80;
-  if (durationMinutes <= 60 && maxAudienceSize <= 25) return 100;
-  return 150;
+  // Simplified points system: BASIC (2 pts) for small sessions, PREMIUM (5 pts) for larger
+  if (durationMinutes <= 10 && maxAudienceSize <= 5) return 2;
+  if (durationMinutes <= 10 && maxAudienceSize <= 8) return 5;
+  if (durationMinutes <= 15 && maxAudienceSize <= 5) return 2;
+  if (durationMinutes <= 15 && maxAudienceSize <= 8) return 5;
+  if (durationMinutes <= 60 && maxAudienceSize <= 25) return 5;
+  return 5;
 }
 
 export function getLetterGrade(score: number): string {
@@ -75,12 +76,13 @@ export function getAverageRating(ratings: number[]): number {
   return ratings.reduce((a, b) => a + b, 0) / ratings.length;
 }
 export function calculatePointsCost(durationMinutes: number, maxAudienceSize: number): number {
-  if (durationMinutes <= 10 && maxAudienceSize <= 5) return 30;
-  if (durationMinutes <= 10 && maxAudienceSize <= 8) return 50;
-  if (durationMinutes <= 15 && maxAudienceSize <= 5) return 50;
-  if (durationMinutes <= 15 && maxAudienceSize <= 8) return 80;
-  if (durationMinutes <= 60 && maxAudienceSize <= 25) return 100;
-  return 150;
+  // Simplified points system: BASIC (2 pts) for small sessions, PREMIUM (5 pts) for larger
+  if (durationMinutes <= 10 && maxAudienceSize <= 5) return 2;
+  if (durationMinutes <= 10 && maxAudienceSize <= 8) return 5;
+  if (durationMinutes <= 15 && maxAudienceSize <= 5) return 2;
+  if (durationMinutes <= 15 && maxAudienceSize <= 8) return 5;
+  if (durationMinutes <= 60 && maxAudienceSize <= 25) return 5;
+  return 5;
 }
 
 export function countFillerWords(text: string): { total: number; breakdown: Record<string, number> } {

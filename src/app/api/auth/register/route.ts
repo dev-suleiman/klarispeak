@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     });
 
     // Award welcome points
-    await awardPoints(user.id, 50, "WELCOME_BONUS", "Welcome to SpeakUp! 🎉");
+    await awardPoints(user.id, 50, "WELCOME_BONUS", "Welcome to KlariSpeak! 🎉");
 
     return NextResponse.json({
       success: true,

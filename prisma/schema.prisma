@@ -29,55 +29,61 @@ enum SessionStatus {
 }
 
 model User {
-  id               String           @id @default(cuid())
-  email            String           @unique
-  passwordHash     String?
-  name             String
-  avatarUrl        String?
-  bio              String?
-  googleId         String?          @unique
-  role             UserRole         @default(PRESENTER)
-  subscriptionTier SubscriptionTier @default(FREE)
-  pointsBalance    Int              @default(50)
-  emailVerified    Boolean          @default(false)
-  stripeCustomerId String?
-  paystackCustomerId String?
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt
+  id                      String           @id @default(cuid())
+  email                   String           @unique
+  passwordHash            String?
+  name                    String
+  avatarUrl               String?
+  bio                     String?
+  googleId                String?          @unique
+  role                    UserRole         @default(PRESENTER)
+  subscriptionTier        SubscriptionTier @default(FREE)
+  pointsBalance           Int              @default(5)
+  freeAISessionsRemaining Int              @default(5)
+  lastAISessionReset      DateTime         @default(now())
+  userTimezone            String           @default("UTC")
+  emailVerified           Boolean          @default(false)
+  stripeCustomerId        String?
+  paystackCustomerId      String?
+  createdAt               DateTime         @default(now())
+  updatedAt               DateTime         @updatedAt
 
-  hostedSessions    PresentationSession[] @relation("HostedSessions")
-  participations    SessionParticipant[]
-  feedbackGiven     Feedback[]            @relation("FeedbackGiven")
-  pointTransactions PointTransaction[]
-  aiSessions        AISession[]
-  coachStudents     CoachStudent[]        @relation("CoachRelation")
-  coachOf           CoachStudent[]        @relation("StudentRelation")
+  hostedSessions     PresentationSession[] @relation("HostedSessions")
+  participations     SessionParticipant[]
+  feedbackGiven      Feedback[]            @relation("FeedbackGiven")
+  pointTransactions  PointTransaction[]
+  aiSessions         AISession[]
+  aiSessionPurchases AISessionPurchase[]
+  paymentRecords     PaymentRecord[]
+  coachStudents      CoachStudent[]        @relation("CoachRelation")
+  coachOf            CoachStudent[]        @relation("StudentRelation")
 
   @@index([email])
   @@index([googleId])
 }
 
 model PresentationSession {
-  id              String        @id @default(cuid())
-  presenterId     String
-  title           String
-  topic           String
-  description     String?
-  durationMinutes Int
-  maxAudienceSize Int
-  status          SessionStatus @default(SCHEDULED)
-  isPrivate       Boolean       @default(false)
-  inviteCode      String?       @unique
-  dailyRoomName   String?       @unique
-  dailyRoomUrl    String?
-  scheduledAt     DateTime
-  startedAt       DateTime?
-  endedAt         DateTime?
-  recordingUrl    String?
-  transcriptUrl   String?
-  pointsCost      Int
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  id                String        @id @default(cuid())
+  presenterId       String
+  title             String
+  topic             String
+  description       String?
+  durationMinutes   Int
+  maxAudienceSize   Int
+  status            SessionStatus @default(SCHEDULED)
+  isPrivate         Boolean       @default(false)
+  inviteCode        String?       @unique
+  dailyRoomName     String?       @unique
+  dailyRoomUrl      String?
+  scheduledAt       DateTime
+  presenterTimezone String        @default("UTC")
+  startedAt         DateTime?
+  endedAt           DateTime?
+  recordingUrl      String?
+  transcriptUrl     String?
+  pointsCost        Int
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 
   presenter    User                 @relation("HostedSessions", fields: [presenterId], references: [id])
   participants SessionParticipant[]
@@ -114,8 +120,8 @@ model Feedback {
   clarityRating    Int
   engagementRating Int
   paceRating       Int
-  whatWorked       String?
-  whatToImprove    String?
+  whatWorked       String
+  whatToImprove    String
   qualityScore     Float    @default(0)
   isMarkedHelpful  Boolean  @default(false)
   reactions        Json?
@@ -187,4 +193,40 @@ model CoachStudent {
   student User @relation("StudentRelation", fields: [studentId], references: [id])
 
   @@unique([coachId, studentId])
+}
+
+model AISessionPurchase {
+  id           String   @id @default(cuid())
+  userId       String
+  quantity     Int
+  price        Float
+  bundleType   String
+  status       String   @default("ACTIVE")
+  sessionsUsed Int      @default(0)
+  purchasedAt  DateTime @default(now())
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([expiresAt])
+}
+
+model PaymentRecord {
+  id                String   @id @default(cuid())
+  userId            String
+  paystackReference String   @unique
+  amount            Float
+  type              String // "ai_sessions", "points", "subscription"
+  metadata          Json? // Flexible metadata storage
+  status            String   @default("completed") // "pending", "completed", "failed"
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([paystackReference])
+  @@index([type])
 }

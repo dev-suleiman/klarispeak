@@ -3,7 +3,6 @@ import { auth } from "@/lib/auth";
 
 const PLAN_CODES: Record<string, string> = {
   PRO: process.env.PAYSTACK_PRO_PLAN_CODE ?? "",
-  COACH: process.env.PAYSTACK_COACH_PLAN_CODE ?? "",
 };
 
 export async function POST(req: NextRequest) {

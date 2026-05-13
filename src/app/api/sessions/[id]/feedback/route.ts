@@ -9,8 +9,8 @@ const schema = z.object({
   clarityRating: z.number().int().min(1).max(5),
   engagementRating: z.number().int().min(1).max(5),
   paceRating: z.number().int().min(1).max(5),
-  whatWorked: z.string().max(500).optional(),
-  whatToImprove: z.string().max(500).optional(),
+  whatWorked: z.string().min(10).max(500),
+  whatToImprove: z.string().min(10).max(500),
 });
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {

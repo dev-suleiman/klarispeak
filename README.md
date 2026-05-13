@@ -1,4 +1,4 @@
-# SpeakUp — Practice Out Loud. Grow with Every Word.
+# KlariSpeak — Perfect Your Presentation. Practice with AI Coaching.
 
 A full-stack Next.js 14 web application for live presentation practice with real audience feedback and AI coaching.
 
@@ -33,6 +33,7 @@ cp .env.example .env.local
 ```
 
 Fill in all values. At minimum for local dev you need:
+
 - `DATABASE_URL` — get a free Neon Postgres DB at neon.tech
 - `NEXTAUTH_SECRET` — any random 32+ char string
 - `NEXTAUTH_URL` — `http://localhost:3000`
@@ -58,19 +59,20 @@ Visit [http://localhost:3000](http://localhost:3000)
 
 All passwords: `password123`
 
-| Email | Tier | Points |
-|-------|------|--------|
-| alice@speakup.app | Pro | 120 |
-| bob@speakup.app | Free | 85 |
-| carol@speakup.app | Coach | 200 |
-| david@speakup.app | Free | 60 |
-| emma@speakup.app | Free | 45 |
+| Email             | Tier  | Points |
+| ----------------- | ----- | ------ |
+| alice@speakup.app | Pro   | 120    |
+| bob@speakup.app   | Free  | 85     |
+| carol@speakup.app | Coach | 200    |
+| david@speakup.app | Free  | 60     |
+| emma@speakup.app  | Free  | 45     |
 
 ## Environment Variables
 
 See `.env.example` for all required variables with descriptions.
 
 ### Minimum required for local dev:
+
 ```
 DATABASE_URL=
 NEXTAUTH_SECRET=
@@ -79,6 +81,7 @@ ANTHROPIC_API_KEY=
 ```
 
 ### Optional integrations:
+
 - `DAILY_API_KEY` — video calls (Daily.co)
 - `PUSHER_*` — real-time updates
 - `RESEND_API_KEY` — email
@@ -88,23 +91,21 @@ ANTHROPIC_API_KEY=
 ## Features
 
 ### Free Tier
+
 - Browse and join live sessions
 - Create sessions (costs 30–80 points)
 - Get structured audience feedback
 - 1 AI coaching session/month
 - Points economy (earn by attending & giving feedback)
 
-### Pro ($9/mo)
-- Unlimited AI practice sessions
-- Session recordings
-- Advanced analytics
-- 25-person audiences
+### Pro ($5/mo)
 
-### Coach ($29/mo)
-- Coach dashboard
-- Manage student roster
-- Custom feedback forms
-- 100-person audiences
+- Unlimited AI coaching sessions
+- Free session creation
+- 50 AI sessions/month (free users get 5)
+- Advanced analytics
+- Priority placement
+- PDF export
 
 ## Project Structure
 
@@ -155,6 +156,7 @@ src/
 Use [Neon](https://neon.tech) for serverless PostgreSQL. Add connection string to `DATABASE_URL`.
 
 After first deploy, run migrations:
+
 ```bash
 npx prisma migrate deploy
 ```
@@ -162,12 +164,14 @@ npx prisma migrate deploy
 ## Payments Setup
 
 ### Stripe
+
 1. Create products in Stripe Dashboard
 2. Add price IDs to env vars
 3. Set up webhook: `https://yourdomain.com/api/payments/webhook`
 4. Events to listen: `checkout.session.completed`, `customer.subscription.deleted`
 
 ### Paystack
+
 For Africa/emerging markets payments, integrate Paystack popup on the pricing page using `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY`.
 
 ## AI Coaching
