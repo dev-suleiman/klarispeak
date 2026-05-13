@@ -11,6 +11,31 @@ const PROTECTED = [
 
 const AUTH_ROUTES = ["/login", "/register"];
 
+/**
+ * Auth.js v5 defaultCookies() uses `__Secure-authjs.session-token` when the app
+ * URL is HTTPS, and plain `authjs.session-token` on HTTP (e.g. localhost).
+ * Large JWTs are split into `.0`, `.1`, … chunk cookies — all share the same prefix.
+ * @see node_modules/@auth/core/lib/utils/cookie.js `defaultCookies`
+ */
+function hasAuthJsSessionCookie(req: NextRequest): boolean {
+  const prefixes = [
+    "__Secure-authjs.session-token",
+    "__Host-authjs.session-token",
+    "authjs.session-token",
+  ];
+  for (const { name, value } of req.cookies.getAll()) {
+    if (!value) continue;
+    if (
+      prefixes.some(
+        (p) => name === p || name.startsWith(`${p}.`),
+      )
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
@@ -23,12 +48,7 @@ export function middleware(req: NextRequest) {
 
   if (!isProtected) return NextResponse.next();
 
-  // Check for NextAuth session cookie - check both possible names
-  const sessionToken =
-    req.cookies.get("__Host-authjs.session-token")?.value || // Production (HTTPS)
-    req.cookies.get("authjs.session-token")?.value; // Development (HTTP)
-
-  if (!sessionToken) {
+  if (!hasAuthJsSessionCookie(req)) {
     const loginUrl = new URL("/login", req.url);
     loginUrl.searchParams.set("callbackUrl", pathname);
     return NextResponse.redirect(loginUrl);

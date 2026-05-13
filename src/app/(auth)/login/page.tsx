@@ -15,7 +15,7 @@ export default function LoginPage() {
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
 		setLoading(true);
-		
+
 		// Use NextAuth's built-in redirect - it handles session/cookie setup properly
 		await signIn("credentials", {
 			email,
