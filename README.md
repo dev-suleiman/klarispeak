@@ -93,7 +93,7 @@ ANTHROPIC_API_KEY=
 ### Free Tier
 
 - Browse and join live sessions
-- Create sessions (costs 30–80 points)
+- Create sessions (costs about 10–44 points depending on length & audience size; earn less per session as audience—shop tops you up)
 - Get structured audience feedback
 - 1 AI coaching session/month
 - Points economy (earn by attending & giving feedback)

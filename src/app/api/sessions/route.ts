@@ -5,6 +5,15 @@ import { prisma } from "@/lib/db";
 import { deductPoints } from "@/lib/points";
 import { createDailyRoom } from "@/lib/daily";
 import { calculatePointsCost, generateInviteCode } from "@/lib/utils";
+import {
+  FREE_LIVE_MAX_DURATION_MINUTES,
+  FREE_LIVE_HOST_SESSIONS_CAP,
+  FREE_LIVE_HOST_ROLLING_WINDOW_DAYS,
+} from "@/lib/subscription-config";
+import {
+  countHostedLiveSessionsInWindow,
+  dailyRoomTtlSeconds,
+} from "@/lib/live-host-limits";
 
 const createSchema = z.object({
   title: z.string().min(5).max(120),
@@ -72,6 +81,28 @@ export async function POST(req: NextRequest) {
     const user = await prisma.user.findUnique({ where: { id: session.user.id } });
     if (!user) return NextResponse.json({ success: false, error: "User not found" }, { status: 404 });
 
+    if (user.subscriptionTier === "FREE") {
+      if (data.durationMinutes > FREE_LIVE_MAX_DURATION_MINUTES) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Free plan allows up to ${FREE_LIVE_MAX_DURATION_MINUTES} minutes per live session. Upgrade to Pro for 15-minute slots.`,
+          },
+          { status: 403 }
+        );
+      }
+      const hostedInWindow = await countHostedLiveSessionsInWindow(user.id);
+      if (hostedInWindow >= FREE_LIVE_HOST_SESSIONS_CAP) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Free plan: you can host up to ${FREE_LIVE_HOST_SESSIONS_CAP} live sessions per ${FREE_LIVE_HOST_ROLLING_WINDOW_DAYS} days (video usage). Upgrade to Pro for unlimited hosting.`,
+          },
+          { status: 403 }
+        );
+      }
+    }
+
     const pointsCost = calculatePointsCost(data.durationMinutes, data.maxAudienceSize);
 
     if (user.subscriptionTier === "FREE" && user.pointsBalance < pointsCost) {
@@ -88,7 +119,10 @@ export async function POST(req: NextRequest) {
     let dailyRoomName: string | undefined;
     let dailyRoomUrl: string | undefined;
     try {
-      const room = await createDailyRoom(session.user.id + "-" + Date.now());
+      const room = await createDailyRoom(
+        session.user.id + "-" + Date.now(),
+        dailyRoomTtlSeconds(user.subscriptionTier, data.durationMinutes)
+      );
       dailyRoomName = room.name;
       dailyRoomUrl = room.url;
     } catch {

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { ArrowLeft, Coins, Info } from "lucide-react";
@@ -10,6 +10,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import { calculatePointsCost } from "@/lib/utils";
+import type { LiveHostingSummary } from "@/lib/live-host-limits";
+import {
+  FREE_LIVE_HOST_ROLLING_WINDOW_DAYS,
+  FREE_LIVE_HOST_SESSIONS_CAP,
+  FREE_LIVE_MAX_DURATION_MINUTES,
+} from "@/lib/subscription-config";
 
 const TOPICS = ["Business & Finance", "Technology", "Leadership & Management", "Entrepreneurship", "Education", "Health & Wellness", "Arts & Culture", "Science", "Personal Development", "Other"];
 const DURATIONS = [{ value: 10, label: "10 minutes" }, { value: 15, label: "15 minutes" }];
@@ -20,10 +26,7 @@ export default function CreateSessionPage() {
   const { data: session } = useSession();
   const { addToast } = useToast();
   const [loading, setLoading] = useState(false);
-
-  const tier = session?.user?.subscriptionTier ?? "FREE";
-  const isFreeTier = tier === "FREE";
-
+  const [hosting, setHosting] = useState<LiveHostingSummary | null>(null);
   const [form, setForm] = useState({
     title: "",
     topic: "Business & Finance",
@@ -34,9 +37,43 @@ export default function CreateSessionPage() {
     isPrivate: false,
   });
 
+  const tier = session?.user?.subscriptionTier ?? "FREE";
+  const isFreeTier = tier === "FREE";
+
+  const durationOptions = isFreeTier
+    ? DURATIONS.filter((d) => d.value <= FREE_LIVE_MAX_DURATION_MINUTES)
+    : DURATIONS;
+
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/users/me");
+        const json = await res.json();
+        if (!cancelled && json.success && json.data?.liveHosting) {
+          setHosting(json.data.liveHosting as LiveHostingSummary);
+        }
+      } catch {
+        /* keep null; API still enforces */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    if (isFreeTier && form.durationMinutes > FREE_LIVE_MAX_DURATION_MINUTES) {
+      setForm((f) => ({ ...f, durationMinutes: FREE_LIVE_MAX_DURATION_MINUTES }));
+    }
+  }, [isFreeTier, form.durationMinutes]);
+
   const pointsCost = calculatePointsCost(form.durationMinutes, form.maxAudienceSize);
   const balance = session?.user?.pointsBalance ?? 0;
   const canAfford = !isFreeTier || balance >= pointsCost;
+  const hostQuotaBlocks = isFreeTier && hosting && !hosting.canHost;
+  const canSubmit = canAfford && !hostQuotaBlocks;
 
   function update(key: string, value: string | number | boolean) {
     setForm(f => ({ ...f, [key]: value }));
@@ -47,6 +84,13 @@ export default function CreateSessionPage() {
     if (!session?.user) { router.push("/login"); return; }
     if (!canAfford) {
       addToast({ type: "error", message: `Need ${pointsCost} points. You have ${balance}.` });
+      return;
+    }
+    if (hostQuotaBlocks) {
+      addToast({
+        type: "error",
+        message: `Free plan allows ${FREE_LIVE_HOST_SESSIONS_CAP} hosted live sessions per ${FREE_LIVE_HOST_ROLLING_WINDOW_DAYS} days. Upgrade to Pro for unlimited hosting.`,
+      });
       return;
     }
     setLoading(true);
@@ -113,8 +157,13 @@ export default function CreateSessionPage() {
           <h2 className="font-bold text-lg">Session Settings</h2>
           <div>
             <label className="text-sm font-medium block mb-2">Duration</label>
-            <div className="grid grid-cols-2 gap-2">
-              {DURATIONS.map(d => (
+            {isFreeTier && (
+              <p className="text-xs text-muted-foreground mb-2">
+                Free plan: up to {FREE_LIVE_MAX_DURATION_MINUTES} minutes per session. Pro unlocks 15-minute slots.
+              </p>
+            )}
+            <div className={durationOptions.length === 1 ? "grid grid-cols-1 gap-2" : "grid grid-cols-2 gap-2"}>
+              {durationOptions.map(d => (
                 <button
                   key={d.value}
                   type="button"
@@ -155,13 +204,45 @@ export default function CreateSessionPage() {
           </div>
         </Card>
 
-        <Card className={`p-5 ${canAfford ? "border-primary/20 bg-primary/5" : "border-destructive/20 bg-destructive/5"}`}>
+        {isFreeTier && hosting && (
+          <Card
+            className={
+              hosting.canHost
+                ? "border-border bg-muted/30 p-5"
+                : "border-destructive/25 bg-destructive/5 p-5"
+            }
+          >
+            <div className="flex items-start gap-3">
+              <Info className={`mt-0.5 size-5 shrink-0 ${hosting.canHost ? "text-primary" : "text-destructive"}`} />
+              <div className="min-w-0 flex-1 text-sm">
+                <p className="font-semibold text-foreground">Free live hosting quota</p>
+                <p className="mt-1 text-muted-foreground">
+                  You&apos;ve hosted{" "}
+                  <span className="font-medium text-foreground">
+                    {hosting.sessionsUsed} / {hosting.sessionsCap}
+                  </span>{" "}
+                  live sessions in the last {hosting.rollingWindowDays} days (video infrastructure). Shorter slots and a rolling cap keep the Free tier sustainable.
+                </p>
+                {!hosting.canHost && (
+                  <p className="mt-2">
+                    <Link href="/pricing" className="font-semibold text-primary underline-offset-4 hover:underline">
+                      Upgrade to Pro
+                    </Link>{" "}
+                    for unlimited hosted live sessions and 15-minute slots.
+                  </p>
+                )}
+              </div>
+            </div>
+          </Card>
+        )}
+
+        <Card className={`p-5 ${canSubmit ? "border-primary/20 bg-primary/5" : "border-destructive/20 bg-destructive/5"}`}>
           <div className="flex items-start gap-3">
-            <Coins className={`w-5 h-5 mt-0.5 ${canAfford ? "text-primary" : "text-destructive"}`} />
+            <Coins className={`w-5 h-5 mt-0.5 ${canSubmit ? "text-primary" : "text-destructive"}`} />
             <div className="flex-1">
               <div className="flex justify-between items-center mb-1">
                 <span className="font-semibold">{isFreeTier ? "Session cost" : "Reference point cost"}</span>
-                <span className={`text-2xl font-extrabold ${canAfford ? "text-primary" : "text-destructive"}`}>{pointsCost} pts</span>
+                <span className={`text-2xl font-extrabold ${canSubmit ? "text-primary" : "text-destructive"}`}>{pointsCost} pts</span>
               </div>
               <p className="text-sm text-muted-foreground">
                 {isFreeTier
@@ -174,13 +255,18 @@ export default function CreateSessionPage() {
                   You need {pointsCost - balance} more points. Attend sessions to earn them, or visit the shop.
                 </p>
               )}
-              {canAfford && isFreeTier && (
+              {hostQuotaBlocks && (
+                <p className="text-sm text-destructive font-medium mt-1">
+                  Hosting limit reached for your Free plan this period. See quota above or upgrade to Pro.
+                </p>
+              )}
+              {canSubmit && isFreeTier && (
                 <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                   <Info className="w-3.5 h-3.5" />
                   You&apos;ll have {balance - pointsCost} pts after creating this session.
                 </div>
               )}
-              {canAfford && !isFreeTier && (
+              {canSubmit && !isFreeTier && (
                 <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                   <Info className="w-3.5 h-3.5" />
                   Earn points by joining others&apos; sessions as audience.
@@ -190,7 +276,7 @@ export default function CreateSessionPage() {
           </div>
         </Card>
 
-        <Button type="submit" size="lg" className="w-full" loading={loading} disabled={!canAfford}>
+        <Button type="submit" size="lg" className="w-full" loading={loading} disabled={!canSubmit}>
           Create Session
         </Button>
       </form>

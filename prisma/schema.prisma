@@ -43,7 +43,7 @@ model User {
   googleId                String?          @unique
   role                    UserRole         @default(PRESENTER)
   subscriptionTier        SubscriptionTier @default(FREE)
-  pointsBalance           Int              @default(5)
+  pointsBalance           Int              @default(50)
   freeAISessionsRemaining Int              @default(5)
   lastAISessionReset      DateTime         @default(now())
   userTimezone            String           @default("UTC")

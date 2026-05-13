@@ -6,6 +6,7 @@ import type {SubscriptionTier, UserRole} from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { awardPoints } from "@/lib/points";
 import { displayNameFromEmail } from "@/lib/display-name";
+import { WELCOME_POINTS } from "@/lib/points-economy";
 
 // Log configuration status (only in production for debugging)
 if (process.env.NODE_ENV === "production") {
@@ -84,7 +85,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 pointsBalance: 0,
               },
             });
-            await awardPoints(newUser.id, 75, "WELCOME_BONUS", "Welcome to KlariSpeak!");
+            await awardPoints(newUser.id, WELCOME_POINTS, "WELCOME_BONUS", "Welcome to KlariSpeak!");
             user.id = newUser.id;
           } else {
             user.id = existing.id;

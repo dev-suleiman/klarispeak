@@ -51,6 +51,16 @@ export async function GET(req: NextRequest) {
 		);
 	}
 
+	// Prisma client types may lag schema until `prisma generate`; row always has reportTier in DB.
+	type ReportRow = {
+		reportTier?: "COMPACT" | "FULL";
+		overallScore: number;
+		coachNote: string;
+		improvements: unknown;
+	};
+	const ra = a.report as ReportRow;
+	const rb = b.report as ReportRow;
+
 	return NextResponse.json({
 		success: true,
 		data: {
@@ -58,19 +68,19 @@ export async function GET(req: NextRequest) {
 				id: a.id,
 				topic: a.topic,
 				createdAt: a.createdAt,
-				reportTier: a.report.reportTier,
-				overallScore: a.report.overallScore,
-				coachNote: a.report.coachNote,
-				improvements: a.report.improvements,
+				reportTier: ra.reportTier ?? "FULL",
+				overallScore: ra.overallScore,
+				coachNote: ra.coachNote,
+				improvements: ra.improvements,
 			},
 			b: {
 				id: b.id,
 				topic: b.topic,
 				createdAt: b.createdAt,
-				reportTier: b.report.reportTier,
-				overallScore: b.report.overallScore,
-				coachNote: b.report.coachNote,
-				improvements: b.report.improvements,
+				reportTier: rb.reportTier ?? "FULL",
+				overallScore: rb.overallScore,
+				coachNote: rb.coachNote,
+				improvements: rb.improvements,
 			},
 		},
 	});

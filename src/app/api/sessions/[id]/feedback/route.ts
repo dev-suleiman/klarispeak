@@ -3,6 +3,10 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { awardPoints } from "@/lib/points";
+import {
+  FEEDBACK_BASE_PTS,
+  FEEDBACK_QUALITY_BONUS_PTS,
+} from "@/lib/points-economy";
 
 const schema = z.object({
   confidenceRating: z.number().int().min(1).max(5),
@@ -55,17 +59,21 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       data: { hasSubmittedFeedback: true },
     });
 
-    // Award points (15 base + up to 5 quality bonus)
-    let pointsEarned = 15;
+    let pointsEarned = FEEDBACK_BASE_PTS;
     const { newBalance } = await awardPoints(
       session.user.id, pointsEarned, "FEEDBACK_SUBMITTED",
       `Feedback for: ${s.title}`, s.id
     );
 
-    // Quality bonus
     if (qualityScore >= 0.8 && (data.whatWorked?.length ?? 0) > 30) {
-      pointsEarned += 5;
-      await awardPoints(session.user.id, 5, "HIGH_QUALITY_FEEDBACK_BONUS", "High-quality feedback bonus", s.id);
+      pointsEarned += FEEDBACK_QUALITY_BONUS_PTS;
+      await awardPoints(
+        session.user.id,
+        FEEDBACK_QUALITY_BONUS_PTS,
+        "HIGH_QUALITY_FEEDBACK_BONUS",
+        "High-quality feedback bonus",
+        s.id,
+      );
     }
 
     return NextResponse.json({ success: true, data: feedback, pointsEarned, newBalance });

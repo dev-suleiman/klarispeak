@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { awardPoints } from "@/lib/points";
+import { WELCOME_POINTS } from "@/lib/points-economy";
 import { displayNameFromEmail } from "@/lib/display-name";
 
 const schema = z.object({
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    await awardPoints(user.id, 75, "WELCOME_BONUS", "Welcome to KlariSpeak!");
+    await awardPoints(user.id, WELCOME_POINTS, "WELCOME_BONUS", "Welcome to KlariSpeak!");
 
     return NextResponse.json(
       {

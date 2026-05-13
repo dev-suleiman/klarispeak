@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { awardPoints } from "@/lib/points";
+import {
+  SESSION_ATTENDANCE_FULL_PTS,
+  SESSION_ATTENDANCE_PARTIAL_PTS,
+} from "@/lib/points-economy";
 
 export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await auth();
@@ -29,10 +33,10 @@ export async function POST(_req: NextRequest, { params }: { params: { id: string
     let pointsEarned = 0;
     let description = "";
     if (attendancePct >= 70) {
-      pointsEarned = 20;
+      pointsEarned = SESSION_ATTENDANCE_FULL_PTS;
       description = `Full attendance: ${s.title}`;
     } else if (attendancePct >= 40) {
-      pointsEarned = 10;
+      pointsEarned = SESSION_ATTENDANCE_PARTIAL_PTS;
       description = `Partial attendance: ${s.title}`;
     }
 

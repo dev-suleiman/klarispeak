@@ -5,6 +5,7 @@ import {useRouter} from "next/navigation";
 import Link from "next/link";
 import {ArrowRight} from "lucide-react";
 import {KlariSpeakMark} from "@/components/brand/KlariSpeakMark";
+import {WELCOME_POINTS} from "@/lib/points-economy";
 import {useToast} from "@/components/ui/toast";
 
 export default function RegisterPage() {
@@ -95,7 +96,7 @@ export default function RegisterPage() {
 					<div className="space-y-4">
 						{[
 							{n: "5", label: "Free AI sessions/month"},
-							{n: "75", label: "Welcome points"},
+							{n: String(WELCOME_POINTS), label: "Welcome points"},
 							{n: "A–F", label: "Graded across 4 dimensions"},
 						].map((s) => (
 							<div

@@ -75,14 +75,15 @@ export function getAverageRating(ratings: number[]): number {
   if (!ratings.length) return 0;
   return ratings.reduce((a, b) => a + b, 0) / ratings.length;
 }
+/**
+ * Points to create a live session (Free tier charged on create).
+ * Tuned so cost exceeds what one audience member can usually earn from the same session
+ * (attendance + feedback in `points-economy.ts`), nudging shortfalls toward the shop.
+ */
 export function calculatePointsCost(durationMinutes: number, maxAudienceSize: number): number {
-  // Simplified points system: BASIC (2 pts) for small sessions, PREMIUM (5 pts) for larger
-  if (durationMinutes <= 10 && maxAudienceSize <= 5) return 2;
-  if (durationMinutes <= 10 && maxAudienceSize <= 8) return 5;
-  if (durationMinutes <= 15 && maxAudienceSize <= 5) return 2;
-  if (durationMinutes <= 15 && maxAudienceSize <= 8) return 5;
-  if (durationMinutes <= 60 && maxAudienceSize <= 25) return 5;
-  return 5;
+  const audienceFactor = Math.max(0, maxAudienceSize - 2) * 4;
+  const durationPremium = durationMinutes >= 15 ? 10 : 0;
+  return 10 + audienceFactor + durationPremium;
 }
 
 export function countFillerWords(text: string): { total: number; breakdown: Record<string, number> } {

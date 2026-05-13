@@ -8,7 +8,8 @@ import {Card} from "@/components/ui/card";
 import {Badge} from "@/components/ui/badge";
 import {useToast} from "@/components/ui/toast";
 import {cn} from "@/lib/utils";
-import {PRO_AI_MONTHLY_SOFT_CAP} from "@/lib/subscription-config";
+import {PRO_AI_MONTHLY_SOFT_CAP, FREE_LIVE_HOST_SESSIONS_CAP, FREE_LIVE_HOST_ROLLING_WINDOW_DAYS, FREE_LIVE_MAX_DURATION_MINUTES} from "@/lib/subscription-config";
+import {WELCOME_POINTS} from "@/lib/points-economy";
 
 const PLANS = [
 	{
@@ -19,9 +20,9 @@ const PLANS = [
 			"AI studio: transcript + WPM & filler metrics on every run",
 			"Compact AI insight (fast model, 2 focus areas, transcript-based pacing)",
 			"5 included AI insights / month (30-day reset) + optional Shop packs",
-			"Host live sessions on Free (points deducted on create) or join as audience to earn",
+			`Live video: up to ${FREE_LIVE_HOST_SESSIONS_CAP} hosted sessions / ${FREE_LIVE_HOST_ROLLING_WINDOW_DAYS} days, ${FREE_LIVE_MAX_DURATION_MINUTES} min each (points on create); join as audience to earn`,
 			"Hub shows your 10 most recent practice sessions",
-			"75 welcome points",
+			`${WELCOME_POINTS} welcome points`,
 		],
 		cta: "Get Started Free",
 		tier: "FREE",
@@ -36,7 +37,7 @@ const PLANS = [
 			"Everything in Free, plus full coach report (deeper debrief & 3+ improvements)",
 			"Audio-aware pause analysis when you submit a recording URL",
 			`${PRO_AI_MONTHLY_SOFT_CAP} full AI sessions / 30 days (fair use) + Shop packs`,
-			"Host live sessions (no points to create) · up to 8 audience members",
+			"Unlimited live sessions (10–15 min, no points to host) · up to 8 audience members",
 			"Studio history list (50) + compare two takes + download report (.md)",
 		],
 		cta: "Get Pro",

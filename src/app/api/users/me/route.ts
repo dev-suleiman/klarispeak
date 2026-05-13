@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { getLiveHostingSummary } from "@/lib/live-host-limits";
 
 const updateSchema = z.object({
   name: z.string().min(2).max(50).optional(),
@@ -22,13 +23,17 @@ export async function GET() {
     },
   });
 
+  if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
+
   const recentTransactions = await prisma.pointTransaction.findMany({
     where: { userId: session.user.id },
     orderBy: { createdAt: "desc" },
     take: 20,
   });
 
-  return NextResponse.json({ success: true, data: { ...user, recentTransactions } });
+  const liveHosting = await getLiveHostingSummary(session.user.id, user.subscriptionTier);
+
+  return NextResponse.json({ success: true, data: { ...user, recentTransactions, liveHosting } });
 }
 
 export async function PATCH(req: NextRequest) {

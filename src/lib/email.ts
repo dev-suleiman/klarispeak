@@ -17,7 +17,7 @@ export async function sendVerificationEmail(email: string, name: string, token: 
           <p style="color:rgba(255,255,255,0.85);margin:8px 0 0">Practice Out Loud. Grow with Every Word.</p>
         </div>
         <h2 style="font-size:22px;color:#141414">Welcome, ${name}!</h2>
-        <p style="color:#666;line-height:1.6">You're one step away from joining thousands of speakers improving their craft. Click the button below to verify your email and get your 75 welcome points.</p>
+        <p style="color:#666;line-height:1.6">You're one step away from joining thousands of speakers improving their craft. Click the button below to verify your email and get your welcome points.</p>
         <a href="${url}" style="display:inline-block;background:linear-gradient(135deg,#d93025,#b52a21);color:white;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;margin:24px 0">Verify My Email →</a>
         <p style="color:#999;font-size:14px">This link expires in 24 hours. If you didn't create a KlariSpeak account, you can safely ignore this email.</p>
       </div>
