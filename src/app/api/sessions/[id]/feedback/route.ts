@@ -105,7 +105,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   }
 
   const avg = (key: keyof typeof feedbackList[0]) =>
-    feedbackList.reduce((sum, f) => sum + (f[key] as number), 0) / feedbackList.length;
+    feedbackList.reduce((sum: number, f: any) => sum + (f[key] as number), 0) / feedbackList.length;
 
   return NextResponse.json({
     success: true,

@@ -53,17 +53,18 @@ export default async function DashboardPage() {
 	monthStart.setDate(1);
 	monthStart.setHours(0, 0, 0, 0);
 	const monthSessionCount = aiSessions.filter(
-		(s) => new Date(s.createdAt) >= monthStart,
+		(s: any) => new Date(s.createdAt) >= monthStart,
 	).length;
 	const freeLimit = user.subscriptionTier === "FREE" ? 5 : Infinity;
 	const avgScore =
-		aiSessions.filter((s) => s.report).length > 0
+		aiSessions.filter((s: any) => s.report).length > 0
 			? aiSessions
-					.filter((s) => s.report)
+					.filter((s: any) => s.report)
 					.reduce(
-						(sum, s) => sum + (s.report?.overallScore ?? 0),
+						(sum: number, s: any) =>
+							sum + (s.report?.overallScore ?? 0),
 						0,
-					) / aiSessions.filter((s) => s.report).length
+					) / aiSessions.filter((s: any) => s.report).length
 			: null;
 
 	const cardStyle = {
@@ -130,7 +131,7 @@ export default async function DashboardPage() {
 							icon: Zap,
 							color: "#e5ff00",
 						},
-					].map((s) => (
+					].map((s: any) => (
 						<div
 							key={s.label}
 							className="p-5 rounded-2xl"
@@ -200,7 +201,7 @@ export default async function DashboardPage() {
 							</div>
 						) : (
 							<div className="space-y-2">
-								{aiSessions.map((s) => (
+								{aiSessions.map((s: any) => (
 									<Link
 										key={s.id}
 										href={`/ai-practice/${s.id}/report`}
@@ -311,7 +312,7 @@ export default async function DashboardPage() {
 								</span>
 							</div>
 							<div className="space-y-1">
-								{transactions.slice(0, 6).map((tx) => (
+								{transactions.slice(0, 6).map((tx: any) => (
 									<div
 										key={tx.id}
 										className="flex items-center justify-between py-1.5"
@@ -373,7 +374,7 @@ export default async function DashboardPage() {
 								Available on Pro tier.
 							</p>
 							<div className="space-y-1">
-								{hostedSessions.slice(0, 2).map((s) => (
+								{hostedSessions.slice(0, 2).map((s: any) => (
 									<Link key={s.id} href={`/sessions/${s.id}`}>
 										<div className="flex items-center justify-between py-1.5 text-xs">
 											<span
