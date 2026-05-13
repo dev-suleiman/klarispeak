@@ -34,6 +34,7 @@ export default function RegisterPage() {
 			if (!res.ok) throw new Error(data.error);
 			const signInResult = await signIn("credentials", {email, password, redirect: false});
 			if (signInResult?.error) {
+				console.error("Sign in error:", signInResult.error);
 				addToast({type: "error", message: "Sign in failed. Please try logging in."});
 				setLoading(false);
 				return;
@@ -42,8 +43,11 @@ export default function RegisterPage() {
 				type: "success",
 				message: "Welcome to KlariSpeak! 🎉 5 free AI sessions await.",
 			});
+			// Wait a moment for session to be set before redirecting
+			await new Promise(resolve => setTimeout(resolve, 500));
 			router.push("/ai-practice");
 		} catch (err: any) {
+			console.error("Register error:", err);
 			addToast({type: "error", message: err.message});
 			setLoading(false);
 		}

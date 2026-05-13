@@ -24,9 +24,13 @@ export default function LoginPage() {
 				redirect: false,
 			});
 			if (result?.error) {
+				console.error("Sign in error:", result.error);
 				addToast({type: "error", message: "Invalid email or password"});
 				setLoading(false);
-			} else if (result?.ok) {
+			} else if (result) {
+				// If no error, sign-in was successful
+				console.log("Sign in successful, redirecting...");
+				await new Promise(resolve => setTimeout(resolve, 500)); // Small delay to ensure session is set
 				router.push("/ai-practice");
 			}
 		} catch (error) {

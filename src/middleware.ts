@@ -23,12 +23,12 @@ export function middleware(req: NextRequest) {
 
   if (!isProtected) return NextResponse.next();
 
-  // Check for NextAuth session cookie - correct names for both dev and prod
-  const sessionCookie =
-    req.cookies.get("__Host-authjs.session-token") || // Production (HTTPS)
-    req.cookies.get("authjs.session-token"); // Development (HTTP)
+  // Check for NextAuth session cookie - check both possible names
+  const sessionToken =
+    req.cookies.get("__Host-authjs.session-token")?.value || // Production (HTTPS)
+    req.cookies.get("authjs.session-token")?.value; // Development (HTTP)
 
-  if (!sessionCookie) {
+  if (!sessionToken) {
     const loginUrl = new URL("/login", req.url);
     loginUrl.searchParams.set("callbackUrl", pathname);
     return NextResponse.redirect(loginUrl);
