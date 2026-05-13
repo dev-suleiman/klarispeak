@@ -1,5 +1,6 @@
 import {NextRequest, NextResponse} from "next/server";
 import {z} from "zod";
+import type {Prisma} from "@prisma/client";
 import {auth} from "@/lib/auth";
 import {prisma} from "@/lib/db";
 import {
@@ -78,6 +79,22 @@ export async function POST(req: NextRequest) {
 			},
 		);
 
+		// `reportTier` exists in schema + DB; generated Prisma types can lag in CI if `prisma generate` was skipped.
+		const reportCreate = {
+			reportTier,
+			overallScore: report.overallScore,
+			paceScore: report.paceScore,
+			clarityScore: report.clarityScore,
+			confidenceScore: report.confidenceScore,
+			engagementScore: report.engagementScore,
+			avgWpm: report.avgWpm,
+			fillerWordCount: report.fillerWordCount,
+			fillerWordBreakdown: report.fillerWordBreakdown as Prisma.InputJsonValue,
+			pauseAnalysis: report.pauseAnalysis as Prisma.InputJsonValue,
+			coachNote: report.coachNote,
+			improvements: report.improvements as Prisma.InputJsonValue,
+		} as unknown as Prisma.AIReportCreateWithoutAiSessionInput;
+
 		const aiSession = await prisma.aISession.create({
 			data: {
 				userId: session.user.id,
@@ -86,22 +103,7 @@ export async function POST(req: NextRequest) {
 				transcriptRaw: data.transcriptRaw,
 				audioUrl: data.audioUrl,
 				status: "completed",
-				report: {
-					create: {
-						reportTier,
-						overallScore: report.overallScore,
-						paceScore: report.paceScore,
-						clarityScore: report.clarityScore,
-						confidenceScore: report.confidenceScore,
-						engagementScore: report.engagementScore,
-						avgWpm: report.avgWpm,
-						fillerWordCount: report.fillerWordCount,
-						fillerWordBreakdown: report.fillerWordBreakdown as object,
-						pauseAnalysis: report.pauseAnalysis as object,
-						coachNote: report.coachNote,
-						improvements: report.improvements as object,
-					},
-				},
+				report: {create: reportCreate},
 			},
 			include: {report: true},
 		});
