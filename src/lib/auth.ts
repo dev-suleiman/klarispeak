@@ -18,48 +18,67 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) return null;
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email as string },
-        });
-        if (!user || !user.passwordHash) return null;
-        const isValid = await bcrypt.compare(credentials.password as string, user.passwordHash);
-        if (!isValid) return null;
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          image: user.avatarUrl,
-          subscriptionTier: user.subscriptionTier,
-          pointsBalance: user.pointsBalance,
-        };
+        try {
+          if (!credentials?.email || !credentials?.password) {
+            console.error("Missing email or password");
+            return null;
+          }
+          const user = await prisma.user.findUnique({
+            where: { email: credentials.email as string },
+          });
+          if (!user || !user.passwordHash) {
+            console.error("User not found or no password hash");
+            return null;
+          }
+          const isValid = await bcrypt.compare(credentials.password as string, user.passwordHash);
+          if (!isValid) {
+            console.error("Invalid password");
+            return null;
+          }
+          return {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            image: user.avatarUrl,
+            subscriptionTier: user.subscriptionTier,
+            pointsBalance: user.pointsBalance,
+          };
+        } catch (error) {
+          console.error("Auth error:", error);
+          return null;
+        }
       },
     }),
   ],
   callbacks: {
     async signIn({ user, account }) {
-      if (account?.provider === "google") {
-        const existing = await prisma.user.findUnique({ where: { email: user.email! } });
-        if (!existing) {
-          const newUser = await prisma.user.create({
-            data: {
-              email: user.email!,
-              name: user.name ?? "Speaker",
-              avatarUrl: user.image,
-              googleId: account.providerAccountId,
-              emailVerified: true,
-              pointsBalance: 50,
-            },
-          });
-          await prisma.pointTransaction.create({
-            data: { userId: newUser.id, amount: 50, type: "WELCOME_BONUS", description: "Welcome to KlariSpeak! 🎉" },
-          });
-          user.id = newUser.id;
-        } else {
-          user.id = existing.id;
+      try {
+        if (account?.provider === "google") {
+          const existing = await prisma.user.findUnique({ where: { email: user.email! } });
+          if (!existing) {
+            const newUser = await prisma.user.create({
+              data: {
+                email: user.email!,
+                name: user.name ?? "Speaker",
+                avatarUrl: user.image,
+                googleId: account.providerAccountId,
+                emailVerified: true,
+                pointsBalance: 50,
+              },
+            });
+            await prisma.pointTransaction.create({
+              data: { userId: newUser.id, amount: 50, type: "WELCOME_BONUS", description: "Welcome to KlariSpeak! 🎉" },
+            });
+            user.id = newUser.id;
+          } else {
+            user.id = existing.id;
+          }
         }
+        return true;
+      } catch (error) {
+        console.error("SignIn callback error:", error);
+        return false;
       }
-      return true;
     },
     async jwt({ token, user, trigger }) {
       if (user) {
