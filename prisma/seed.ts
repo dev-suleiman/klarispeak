@@ -63,7 +63,7 @@ async function main() {
     },
   });
 
-  const emma = await prisma.user.upsert({
+  await prisma.user.upsert({
     where: { email: "emma@klarispeak.app" },
     update: {},
     create: {
@@ -73,6 +73,20 @@ async function main() {
       bio: "Marketing Lead | Story-driven communicator",
       emailVerified: true,
       pointsBalance: 45,
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { email: "admin@klarispeak.app" },
+    update: { role: "ADMIN" },
+    create: {
+      email: "admin@klarispeak.app",
+      passwordHash,
+      name: "Site Admin",
+      emailVerified: true,
+      role: "ADMIN",
+      pointsBalance: 500,
+      subscriptionTier: "PRO",
     },
   });
 
@@ -246,6 +260,7 @@ async function main() {
   console.log("  carol@klarispeak.app (Pro tier, 200 pts)")
   console.log("  david@klarispeak.app (Free tier, 60 pts)")
   console.log("  emma@klarispeak.app (Free tier, 45 pts)");
+  console.log("  admin@klarispeak.app (ADMIN role — staff dashboard)");
 }
 
 main()

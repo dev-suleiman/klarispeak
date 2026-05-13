@@ -105,7 +105,7 @@ export default function RegisterPage() {
 					<div className="space-y-4">
 						{[
 							{n: "5", label: "Free AI sessions/month"},
-							{n: "60s", label: "Coaching report delivery"},
+							{n: "75", label: "Welcome points"},
 							{n: "A–F", label: "Graded across 4 dimensions"},
 						].map((s) => (
 							<div
@@ -156,7 +156,7 @@ export default function RegisterPage() {
 						Create account
 					</h1>
 					<p
-						className="text-sm mb-8"
+						className="text-sm mb-6"
 						style={{color: "rgba(255,255,255,0.4)"}}
 					>
 						Already have one?{" "}
@@ -170,10 +170,11 @@ export default function RegisterPage() {
 					</p>
 
 					<button
+						type="button"
 						onClick={() =>
 							signIn("google", {callbackUrl: "/ai-practice"})
 						}
-						className="w-full flex items-center justify-center gap-3 py-3 rounded-xl text-sm font-medium mb-5 hover:opacity-80 transition-all"
+						className="w-full flex items-center justify-center gap-3 py-3 rounded-xl text-sm font-medium mb-2 hover:opacity-80 transition-all"
 						style={{
 							background: "rgba(255,255,255,0.05)",
 							color: "rgba(255,255,255,0.8)",
@@ -200,6 +201,12 @@ export default function RegisterPage() {
 						</svg>
 						Continue with Google
 					</button>
+					<p
+						className="text-center text-xs mb-6"
+						style={{color: "rgba(255,255,255,0.35)"}}
+					>
+						Fastest way to start — no password needed.
+					</p>
 
 					<div className="relative mb-5">
 						<div className="absolute inset-0 flex items-center">
@@ -221,19 +228,31 @@ export default function RegisterPage() {
 									padding: "0 12px",
 								}}
 							>
-								or email
+								Or register with email
 							</span>
 						</div>
 					</div>
 
+					<p
+						className="text-xs font-semibold mb-3 uppercase tracking-widest"
+						style={{color: "rgba(255,255,255,0.3)"}}
+					>
+						Email signup
+					</p>
+
 					<form onSubmit={handleSubmit} className="space-y-3">
 						<input
-							placeholder="Full name"
+							placeholder="Display name (optional)"
 							value={name}
 							onChange={(e) => setName(e.target.value)}
-							required
 							style={inputStyle}
 						/>
+						<p
+							className="text-xs -mt-1"
+							style={{color: "rgba(255,255,255,0.25)"}}
+						>
+							Leave blank and we&apos;ll use your email name.
+						</p>
 						<input
 							type="email"
 							placeholder="Email address"

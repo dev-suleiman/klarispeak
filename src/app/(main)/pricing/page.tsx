@@ -8,6 +8,7 @@ import {Card} from "@/components/ui/card";
 import {Badge} from "@/components/ui/badge";
 import {useToast} from "@/components/ui/toast";
 import {cn} from "@/lib/utils";
+import {PRO_AI_MONTHLY_SOFT_CAP} from "@/lib/subscription-config";
 
 const PLANS = [
 	{
@@ -16,63 +17,42 @@ const PLANS = [
 		desc: "Perfect to get started",
 		features: [
 			"Unlimited session browsing",
-			"Create sessions (30–80 pts each)",
+			"Create live sessions (2–5 pts by size)",
 			"Up to 8 audience members",
-			"5 AI coaching sessions/month",
+			"5 AI coaching sessions / month",
 			"Post-session feedback",
-			"50 welcome points",
+			"75 welcome points",
 		],
 		cta: "Get Started Free",
 		tier: "FREE",
+		popular: false,
 	},
 	{
 		name: "Pro",
-		price: {usd: 7, ghs: 98},
-		desc: "For serious practitioners",
+		price: {usd: 9, ghs: 122},
+		desc: "Generous AI practice for individuals",
 		popular: true,
 		features: [
 			"Everything in Free",
-			"Unlimited AI coaching sessions",
-			"Up to 25 audience members",
+			`${PRO_AI_MONTHLY_SOFT_CAP} AI coaching sessions / 30 days (fair use)`,
+			"Add-on AI packs from Shop if you spike one month",
+			"Up to 25 audience members on live sessions",
 			"Session recording + transcripts",
 			"Advanced score analytics",
-			"Priority session placement",
 			"Export PDF reports",
 		],
 		cta: "Get Pro",
-		tier: "KS_PRO_PLAN",
-		stripePriceId: process.env.NEXT_PUBLIC_STRIPE_PRO_PRICE_ID,
+		tier: "PRO",
 	},
-	// {
-	// 	name: "Coach",
-	// 	price: {usd: 20, ghs: 380},
-	// 	desc: "For professional coaches",
-	// 	features: [
-	// 		"Everything in Pro",
-	// 		"200 AI practice sessions",
-	// 		"Up to 100 audience members",
-	// 		"Coach dashboard",
-	// 		"Manage student roster",
-	// 		"Assign sessions to students",
-	// 		"Custom feedback form questions",
-	// 		"Cohort progress reports",
-	// 	],
-	// 	cta: "Get Coach",
-	// 	tier: "COACH",
-	// },
-];
+] as const;
 
 export default function PricingPage() {
 	const {data: session} = useSession();
 	const router = useRouter();
 	const {addToast} = useToast();
 	const [loading, setLoading] = useState<string | null>(null);
-	// Detect GH for Paystack pricing display
-	const isAfrica =
-		typeof navigator !== "undefined" &&
-		navigator.language?.startsWith("ak");
 
-	async function handleUpgrade(plan: (typeof PLANS)[0]) {
+	async function handleUpgrade(plan: (typeof PLANS)[number]) {
 		if (!session?.user) {
 			router.push("/register");
 			return;
@@ -81,7 +61,9 @@ export default function PricingPage() {
 			router.push("/dashboard");
 			return;
 		}
-		if ((session.user as any).subscriptionTier === plan.tier) {
+		const currentTier = (session.user as {subscriptionTier?: string})
+			.subscriptionTier;
+		if (currentTier === plan.tier) {
 			addToast({type: "info", message: "You're already on this plan."});
 			return;
 		}
@@ -95,56 +77,55 @@ export default function PricingPage() {
 			const data = await res.json();
 			if (!res.ok) throw new Error(data.error);
 			window.location.href = data.url;
-		} catch (err: any) {
+		} catch (err: unknown) {
 			addToast({
 				type: "error",
-				message: err.message ?? "Failed to start checkout",
+				message: err instanceof Error ? err.message : "Checkout failed",
 			});
 		} finally {
 			setLoading(null);
 		}
 	}
 
-	const currentTier = (session?.user as any)?.subscriptionTier ?? "FREE";
+	const currentTier =
+		(session?.user as {subscriptionTier?: string} | undefined)
+			?.subscriptionTier ?? "FREE";
 
 	return (
-		<div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-16">
-			<div className="text-center mb-12">
-				<h1 className="text-4xl font-extrabold mb-4">
-					Simple, Transparent Pricing
+		<div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
+			<div className="mb-12 text-center">
+				<h1 className="mb-4 text-4xl font-extrabold">
+					Simple, transparent pricing
 				</h1>
-				<p className="text-muted-foreground text-lg">
-					Start free. Upgrade when you're ready to go further.
+				<p className="text-lg text-muted-foreground">
+					Start free. Pro adds a large monthly AI allowance for serious
+					practice.
 				</p>
 			</div>
 
-			<div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+			<div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-2">
 				{PLANS.map((plan) => (
 					<Card
 						key={plan.name}
 						className={cn(
-							"p-7 flex flex-col",
+							"flex flex-col p-7",
 							plan.popular &&
-								"border-primary ring-2 ring-primary/20 relative",
+								"relative border-primary ring-2 ring-primary/20",
 						)}
 					>
 						{plan.popular && (
-							<Badge className="absolute -top-3 left-1/2 -translate-x-1/2 gradient-primary text-white border-0 px-4">
-								Most Popular
+							<Badge className="absolute -top-3 left-1/2 -translate-x-1/2 border-0 gradient-primary px-4 text-white">
+								Most popular
 							</Badge>
 						)}
 						<div className="mb-6">
-							<h2 className="text-xl font-bold mb-1">
-								{plan.name}
-							</h2>
-							<div className="flex items-baseline gap-1 mb-1">
+							<h2 className="mb-1 text-xl font-bold">{plan.name}</h2>
+							<div className="mb-1 flex items-baseline gap-1">
 								<span className="text-4xl font-extrabold">
 									${plan.price.usd}
 								</span>
 								{plan.price.usd > 0 && (
-									<span className="text-muted-foreground">
-										/mo
-									</span>
+									<span className="text-muted-foreground">/mo</span>
 								)}
 							</div>
 							{plan.price.ghs > 0 && (
@@ -152,18 +133,18 @@ export default function PricingPage() {
 									≈ GHS {plan.price.ghs}/mo
 								</p>
 							)}
-							<p className="text-sm text-muted-foreground mt-1">
+							<p className="mt-1 text-sm text-muted-foreground">
 								{plan.desc}
 							</p>
 						</div>
 
-						<ul className="space-y-2.5 flex-1 mb-6">
+						<ul className="mb-6 flex-1 space-y-2.5">
 							{plan.features.map((f) => (
 								<li
 									key={f}
 									className="flex items-start gap-2.5 text-sm"
 								>
-									<CheckCircle className="w-4 h-4 text-green-500 shrink-0 mt-0.5" />
+									<CheckCircle className="mt-0.5 size-4 shrink-0 text-green-500" />
 									{f}
 								</li>
 							))}
@@ -178,8 +159,8 @@ export default function PricingPage() {
 						>
 							{currentTier === plan.tier ? (
 								<>
-									<Zap className="w-4 h-4" />
-									Current Plan
+									<Zap className="size-4" />
+									Current plan
 								</>
 							) : (
 								plan.cta
@@ -189,12 +170,24 @@ export default function PricingPage() {
 				))}
 			</div>
 
-			<div className="text-center mt-12 text-sm text-muted-foreground">
+			<div className="mx-auto mt-12 max-w-3xl rounded-xl border border-border/60 bg-muted/30 p-6 text-center text-sm text-muted-foreground">
 				<p>
-					Payments processed securely via Stripe (global) · Paystack
-					(Africa)
+					<strong className="text-foreground">Fair use:</strong> Pro
+					includes {PRO_AI_MONTHLY_SOFT_CAP} completed AI reports per
+					rolling 30-day window—enough for daily serious practice. Need
+					more in a busy month? Grab a pack in the Shop.
 				</p>
-				<p className="mt-1">Cancel anytime · No long-term contracts</p>
+				<p className="mt-3">
+					Paystack subscriptions use{" "}
+					<code className="rounded bg-muted px-1.5 py-0.5 text-xs">
+						PAYSTACK_PRO_PLAN_CODE
+					</code>{" "}
+					(plan must match your Paystack dashboard).
+				</p>
+			</div>
+
+			<div className="mt-8 text-center text-sm text-muted-foreground">
+				<p>Cancel anytime · No long-term contracts</p>
 			</div>
 		</div>
 	);

@@ -517,8 +517,13 @@ import {useState, useEffect, useRef, useCallback} from "react";
 import {useSession} from "next-auth/react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
-import {Brain, Mic, Video, Play, Square, History} from "lucide-react";
+import {Brain, Mic, Video, Play, Square, History, Sparkles} from "lucide-react";
 import {useToast} from "@/components/ui/toast";
+import {
+	pickRandomPracticeTopics,
+	PRACTICE_TOPIC_POOL,
+	randomPracticeTopic,
+} from "@/data/practice-topic-pool";
 
 const FILLER_WORDS = [
 	"um",
@@ -674,6 +679,10 @@ export default function AIPracticePage() {
 	const [phase, setPhase] = useState<Phase>("hub");
 	const [mode, setMode] = useState<Mode>("audio");
 	const [topic, setTopic] = useState("");
+	const [hubTopicSuggestions, setHubTopicSuggestions] = useState<string[]>(
+		() => pickRandomPracticeTopics(PRACTICE_TOPIC_POOL, 7),
+	);
+	const [surpriseLoading, setSurpriseLoading] = useState(false);
 	const [elapsed, setElapsed] = useState(0);
 	const [pastSessions, setPastSessions] = useState<any[]>([]);
 
@@ -712,6 +721,11 @@ export default function AIPracticePage() {
 	}, [phase]);
 
 	useEffect(() => {
+		if (phase !== "hub") return;
+		setHubTopicSuggestions(pickRandomPracticeTopics(PRACTICE_TOPIC_POOL, 7));
+	}, [phase]);
+
+	useEffect(() => {
 		elapsedRef.current = elapsed;
 	}, [elapsed]);
 
@@ -732,6 +746,36 @@ export default function AIPracticePage() {
 	}, []);
 
 	useEffect(() => () => cleanupAll(), [cleanupAll]);
+
+	const fetchSurpriseTopic = useCallback(async () => {
+		setSurpriseLoading(true);
+		try {
+			const res = await fetch("/api/ai-practice/suggest-topic", {
+				method: "POST",
+			});
+			const data: {topic?: string; error?: string} = await res.json();
+			if (
+				res.ok &&
+				typeof data.topic === "string" &&
+				data.topic.trim().length >= 2
+			) {
+				setTopic(data.topic.trim().slice(0, 120));
+				return;
+			}
+			if (typeof data.error === "string") {
+				addToast({type: "error", message: data.error});
+			}
+			setTopic(randomPracticeTopic());
+		} catch {
+			addToast({
+				type: "error",
+				message: "Could not reach topic service. Using a built-in topic.",
+			});
+			setTopic(randomPracticeTopic());
+		} finally {
+			setSurpriseLoading(false);
+		}
+	}, [addToast]);
 
 	async function startRecording() {
 		cleanupAll();
@@ -885,7 +929,12 @@ export default function AIPracticePage() {
 				}),
 			});
 			const data = await res.json();
-			if (!res.ok) throw new Error(data.error);
+			if (!res.ok)
+				throw new Error(
+					(typeof data.message === "string" && data.message) ||
+						(typeof data.error === "string" && data.error) ||
+						"Request failed",
+				);
 			router.push(`/ai-practice/${data.data.id}/report`);
 		} catch (err: any) {
 			addToast({type: "error", message: err.message});
@@ -967,7 +1016,8 @@ export default function AIPracticePage() {
 									className="text-sm mb-6"
 									style={{color: "rgba(255,255,255,0.4)"}}
 								>
-									What are you presenting about today?
+									What are you presenting about today? Pick a
+									suggestion or write your own.
 								</p>
 
 								<input
@@ -978,8 +1028,8 @@ export default function AIPracticePage() {
 										topic.trim() &&
 										setPhase("setup")
 									}
-									placeholder="e.g. Pitch for Series A funding"
-									className="w-full px-4 py-3 rounded-xl text-sm outline-none mb-5"
+									placeholder="e.g. Thanking volunteers after a school play"
+									className="w-full px-4 py-3 rounded-xl text-sm outline-none mb-4"
 									style={{
 										background: "rgba(255,255,255,0.04)",
 										border: "1px solid rgba(255,255,255,0.08)",
@@ -987,6 +1037,61 @@ export default function AIPracticePage() {
 										fontFamily: "var(--font-sans)",
 									}}
 								/>
+
+								<div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+									<p
+										className="text-xs font-semibold uppercase tracking-widest"
+										style={{color: "rgba(255,255,255,0.3)"}}
+									>
+										Suggested topics
+									</p>
+									<button
+										type="button"
+										onClick={() =>
+											setHubTopicSuggestions(
+												pickRandomPracticeTopics(
+													PRACTICE_TOPIC_POOL,
+													7,
+												),
+											)
+										}
+										className="text-xs font-medium underline-offset-2 hover:underline"
+										style={{color: "rgba(255,255,255,0.45)"}}
+									>
+										New picks
+									</button>
+								</div>
+								<div className="mb-6 flex flex-wrap gap-2">
+									{hubTopicSuggestions.map((s) => (
+										<button
+											key={s}
+											type="button"
+											onClick={() => setTopic(s)}
+											className="max-w-full rounded-lg border px-3 py-2 text-left text-xs font-medium transition-colors hover:border-[rgba(229,255,0,0.35)] hover:text-white"
+											style={{
+												background: "rgba(255,255,255,0.03)",
+												border: "1px solid rgba(255,255,255,0.1)",
+												color: "rgba(255,255,255,0.75)",
+											}}
+										>
+											<span className="line-clamp-2">{s}</span>
+										</button>
+									))}
+									<button
+										type="button"
+										onClick={() => void fetchSurpriseTopic()}
+										disabled={surpriseLoading}
+										className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors hover:border-[rgba(229,255,0,0.35)] disabled:opacity-50"
+										style={{
+											background: "rgba(229,255,0,0.08)",
+											border: "1px solid rgba(229,255,0,0.2)",
+											color: "#e5ff00",
+										}}
+									>
+										<Sparkles className="size-3.5 shrink-0" />
+										{surpriseLoading ? "Thinking…" : "Surprise me"}
+									</button>
+								</div>
 
 								<p
 									className="text-xs font-semibold mb-3 uppercase tracking-widest"

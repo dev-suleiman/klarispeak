@@ -69,11 +69,11 @@ export function SessionCard({session, compact = false}: SessionCardProps) {
 				</div>
 
 				{/* Presenter */}
-				<div className="flex items-center gap-2 mb-3">
-					<div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center text-primary text-xs font-bold">
+				<div className="mb-3 flex min-w-0 items-center gap-2">
+					<div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-bold text-primary">
 						{session.presenter.name[0]}
 					</div>
-					<span className="text-sm text-muted-foreground">
+					<span className="min-w-0 truncate text-sm text-muted-foreground">
 						{session.presenter.name}
 					</span>
 					{session.presenter.subscriptionTier === "PRO" && (
@@ -87,32 +87,35 @@ export function SessionCard({session, compact = false}: SessionCardProps) {
 				</div>
 
 				{!compact && (
-					<div className="flex items-center gap-4 text-sm text-muted-foreground">
-						<span className="flex items-center gap-1">
-							<Clock className="w-3.5 h-3.5" />
+					<div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+						<span className="flex shrink-0 items-center gap-1">
+							<Clock className="size-3.5 shrink-0" />
 							{session.durationMinutes}min
 						</span>
-						<span className="flex items-center gap-1">
-							<Users className="w-3.5 h-3.5" />
-							{session._count.participants}/
-							{session.maxAudienceSize}
+						<span className="flex min-w-0 items-center gap-1">
+							<Users className="size-3.5 shrink-0" />
+							<span className="truncate">
+								{session._count.participants}/{session.maxAudienceSize}
+							</span>
 							{spotsLeft <= 2 && spotsLeft > 0 && (
-								<span className="text-orange-500 font-medium ml-1">
+								<span className="ml-1 shrink-0 font-medium text-orange-500">
 									{spotsLeft} left!
 								</span>
 							)}
 						</span>
-						<span className="flex items-center gap-1 ml-auto">
+						<span className="flex basis-full shrink-0 items-center gap-1 sm:ml-auto sm:basis-auto sm:justify-end">
 							{session.status === "LIVE" ? (
-								<span className="text-red-500 font-semibold flex items-center gap-1">
-									<Zap className="w-3.5 h-3.5" />
+								<span className="flex items-center gap-1 font-semibold text-red-500">
+									<Zap className="size-3.5 shrink-0" />
 									Join now
 								</span>
 							) : (
-								<>
-									<Clock className="w-3.5 h-3.5" />
-									{formatRelativeTime(session.scheduledAt)}
-								</>
+								<span className="flex min-w-0 items-center gap-1">
+									<Clock className="size-3.5 shrink-0" />
+									<span className="truncate">
+										{formatRelativeTime(session.scheduledAt)}
+									</span>
+								</span>
 							)}
 						</span>
 					</div>

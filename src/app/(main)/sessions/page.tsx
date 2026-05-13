@@ -50,26 +50,37 @@ export default function SessionsPage() {
   return (
     <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 pb-24 md:pb-8">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-3xl font-extrabold">Browse Sessions</h1>
-          <p className="text-muted-foreground mt-1">{total} session{total !== 1 ? "s" : ""} available</p>
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-extrabold sm:text-3xl">Browse Sessions</h1>
+          <p className="mt-1 text-muted-foreground">
+            {total} session{total !== 1 ? "s" : ""} available
+          </p>
         </div>
         {session?.user && (
-          <Link href="/sessions/create">
-            <Button><Plus className="w-4 h-4" />Host Session</Button>
+          <Link href="/sessions/create" className="shrink-0 sm:self-start">
+            <Button className="w-full sm:w-auto">
+              <Plus className="w-4 h-4" />
+              Host Session
+            </Button>
           </Link>
         )}
       </div>
 
       {/* Live banner */}
       {liveSessions.length > 0 && tab === "all" && (
-        <div className="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/30 rounded-xl p-4 mb-6 flex items-center gap-3">
-          <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shrink-0" />
-          <p className="text-sm font-semibold text-red-700 dark:text-red-400">
-            {liveSessions.length} session{liveSessions.length > 1 ? "s" : ""} happening right now!
-          </p>
-          <button onClick={() => setTab("live")} className="ml-auto text-sm text-red-600 font-medium hover:underline">
+        <div className="mb-6 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-900/30 dark:bg-red-950/20 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3 sm:min-w-0 sm:flex-1 sm:items-center">
+            <span className="mt-1.5 size-2.5 shrink-0 animate-pulse rounded-full bg-red-500 sm:mt-0" />
+            <p className="text-sm font-semibold text-red-700 dark:text-red-400">
+              {liveSessions.length} session{liveSessions.length > 1 ? "s" : ""} happening right now!
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setTab("live")}
+            className="shrink-0 self-start text-sm font-medium text-red-600 hover:underline sm:self-center sm:ml-auto"
+          >
             View all live →
           </button>
         </div>
@@ -81,21 +92,22 @@ export default function SessionsPage() {
         <Input placeholder="Search sessions or presenters..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1 mb-6 bg-muted p-1 rounded-lg w-fit">
+      {/* Tabs: 2×2 on small screens, single row from md */}
+      <div className="mb-6 grid w-full grid-cols-2 gap-1 rounded-lg bg-muted p-1 md:flex md:w-fit md:flex-nowrap">
         {TABS.map(t => (
           <button
             key={t.key}
+            type="button"
             onClick={() => setTab(t.key)}
             className={cn(
-              "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all",
-              tab === t.key ? "bg-background shadow text-foreground" : "text-muted-foreground hover:text-foreground"
+              "flex min-h-10 items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs font-medium transition-all sm:px-3 sm:text-sm",
+              tab === t.key ? "bg-background text-foreground shadow" : "text-muted-foreground hover:text-foreground"
             )}
           >
-            {t.icon && <t.icon className="w-3.5 h-3.5" />}
-            {t.label}
+            {t.icon && <t.icon className="size-3.5 shrink-0" />}
+            <span className="truncate">{t.label}</span>
             {t.key === "live" && liveSessions.length > 0 && (
-              <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+              <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-red-500" />
             )}
           </button>
         ))}
@@ -103,7 +115,7 @@ export default function SessionsPage() {
 
       {/* Grid */}
       {loading ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[...Array(6)].map((_, i) => (
             <div key={i} className="h-40 rounded-xl bg-muted animate-pulse" />
           ))}
@@ -120,7 +132,7 @@ export default function SessionsPage() {
           )}
         </div>
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {sessions.map(s => <SessionCard key={s.id} session={s} />)}
         </div>
       )}

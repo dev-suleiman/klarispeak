@@ -126,14 +126,14 @@ export default async function AIReportPage({ params }: { params: { id: string } 
           </div>
         </div>
 
-        {/* Coach note */}
+        {/* Long-form coaching debrief from the model */}
         <div className="rounded-2xl p-7 mb-5 relative overflow-hidden"
           style={{ background: "rgba(229,255,0,0.02)", border: "1px solid rgba(229,255,0,0.1)" }}>
           <div className="absolute top-0 right-0 w-32 h-32 rounded-bl-full opacity-10"
             style={{ background: "radial-gradient(circle, #e5ff00, transparent)" }} />
           <div className="flex items-center gap-2 mb-4">
             <Brain className="w-5 h-5" style={{ color: "#e5ff00" }} />
-            <h2 className="font-display font-700 text-xl text-white">Coach&apos;s Note</h2>
+            <h2 className="font-display font-700 text-xl text-white">Debrief</h2>
           </div>
           <p className="text-sm leading-relaxed whitespace-pre-line" style={{ color: "rgba(255,255,255,0.6)", fontFamily: "var(--font-sans)" }}>
             {r.coachNote}

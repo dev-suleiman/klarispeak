@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { checkAISessionAvailable, consumeAISession, getSessionsRemaining } from "@/lib/ai-sessions";
+import {
+  checkAISessionAvailable,
+  consumeAISession,
+  getSessionsRemaining,
+} from "@/lib/ai-sessions";
+import { PRO_AI_MONTHLY_SOFT_CAP } from "@/lib/subscription-config";
 import { generateCoachingReport } from "@/lib/claude-ai";
 
 const schema = z.object({
@@ -30,10 +35,17 @@ export async function POST(req: NextRequest) {
     // Check if AI session is available (free, Pro unlimited, or purchased)
     const available = await checkAISessionAvailable(session.user.id);
     if (!available) {
+      const tier = user.subscriptionTier;
+      const message =
+        tier === "PRO"
+          ? `You've used your ${PRO_AI_MONTHLY_SOFT_CAP} included Pro AI sessions in the last 30 days. Add session packs from the Shop, or wait until older sessions roll out of the 30-day window.`
+          : tier === "COACH"
+            ? "No AI session allowance found. Contact support if this looks wrong."
+            : "No AI sessions available. Upgrade to Pro, buy packs in the Shop, or wait for your monthly free reset.";
       return NextResponse.json(
         {
           error: "No AI sessions available",
-          message: "Get more AI sessions from the shop or upgrade to Pro for unlimited access",
+          message,
           action: "PURCHASE_REQUIRED",
         },
         { status: 402 }

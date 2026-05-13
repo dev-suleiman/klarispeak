@@ -149,10 +149,11 @@ export default function LoginPage() {
 
 					{/* Google */}
 					<button
+						type="button"
 						onClick={() =>
 							signIn("google", {callbackUrl: "/ai-practice"})
 						}
-						className="w-full flex items-center justify-center gap-3 py-3 rounded-xl text-sm font-medium mb-5 transition-all hover:opacity-80"
+						className="w-full flex items-center justify-center gap-3 py-3 rounded-xl text-sm font-medium mb-2 transition-all hover:opacity-80"
 						style={{
 							background: "rgba(255,255,255,0.05)",
 							color: "rgba(255,255,255,0.8)",
@@ -179,6 +180,13 @@ export default function LoginPage() {
 						</svg>
 						Continue with Google
 					</button>
+					<p
+						className="mb-5 text-center text-xs"
+						style={{color: "rgba(255,255,255,0.35)"}}
+					>
+						One tap — no password if your Google account is
+						already signed in.
+					</p>
 
 					<div className="relative mb-5">
 						<div className="absolute inset-0 flex items-center">

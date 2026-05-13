@@ -63,6 +63,8 @@ After redeploying, check if:
 2. ✅ Sign-in with wrong password shows "Invalid email or password"
 3. ✅ Sign-up creates account and logs in
 4. ✅ Accessing `/dashboard` redirects to `/login` when logged out
+5. ✅ Paystack: set `PAYSTACK_PRO_PLAN_CODE` for Pro subscription checkout.
+6. **Gemini (optional):** `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey) enables **Surprise me** practice topics. Optional `GEMINI_MODEL` (default `gemini-2.0-flash`; try `gemini-1.5-flash` if the default is unavailable for your key).
 
 ## Debug Production Issues
 
@@ -80,6 +82,22 @@ Common errors:
 - "Invalid email or password" → Credentials are wrong or user doesn't exist
 - "Database connection failed" → Check `DATABASE_URL` is correct
 - "HMAC signature verification failed" → For webhooks, check webhook secret
+
+5. ✅ Paystack subscriptions: set `PAYSTACK_PRO_PLAN_CODE` and `PAYSTACK_COACH_PLAN_CODE` to match plan codes in your Paystack dashboard (used by `/api/payments/create-checkout`).
+
+## Staff admin dashboard
+
+- **URL:** `/admin` (requires a signed-in user whose database `role` is `ADMIN`).
+- **Nav:** an “Admin” item appears in the main nav only for admins.
+- **Promote a user in production:** run SQL against your Postgres (e.g. Neon SQL editor):
+
+    ```sql
+    UPDATE "User" SET role = 'ADMIN' WHERE email = 'you@yourdomain.com';
+    ```
+
+    Then have that user **sign out and sign in again** so the session/JWT picks up `role`.
+
+- **Local seed:** `npm run db:seed` creates `admin@klarispeak.app` with password `password123` and `ADMIN` role.
 
 ## Local Development
 

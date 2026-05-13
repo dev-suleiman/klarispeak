@@ -62,7 +62,7 @@ export default function CreateSessionPage() {
   }
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 max-w-2xl py-8">
+    <div className="mx-auto w-full max-w-2xl px-4 py-8 pb-24 sm:px-6 md:pb-8">
       <Link href="/sessions" className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 text-sm">
         <ArrowLeft className="w-4 h-4" /> Back to sessions
       </Link>

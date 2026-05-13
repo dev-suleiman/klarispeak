@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import {prisma} from "@/lib/db";
 import {auth} from "@/lib/auth";
+import {LandingValueSections} from "@/components/marketing/LandingValueSections";
+import {PRO_AI_MONTHLY_SOFT_CAP} from "@/lib/subscription-config";
 
 async function getStats() {
 	try {
@@ -144,7 +146,7 @@ export default async function LandingPage() {
 								n: `${stats.users.toLocaleString()}+`,
 								label: "Active speakers",
 							},
-							{n: "Unlimited", label: "For Pro members"},
+							{n: `${PRO_AI_MONTHLY_SOFT_CAP}/mo`, label: "Pro AI fair use"},
 						].map((s) => (
 							<div
 								key={s.label}
@@ -194,6 +196,8 @@ export default async function LandingPage() {
 					</div>
 				</div>
 			</section>
+
+			<LandingValueSections />
 
 			{/* ── HOW IT WORKS ─────────────────────────── */}
 			<section className="py-32 px-5">
@@ -547,7 +551,7 @@ export default async function LandingPage() {
 						required.
 					</p>
 
-					<div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl mx-auto">
+					<div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mx-auto">
 						{[
 							{
 								name: "Free",
@@ -567,11 +571,11 @@ export default async function LandingPage() {
 							},
 							{
 								name: "Pro",
-								price: "$7",
+								price: "$9",
 								per: "/mo",
 								desc: "For committed speakers",
 								features: [
-									"Unlimited AI sessions",
+									`${PRO_AI_MONTHLY_SOFT_CAP} AI sessions / 30 days (fair use)`,
 									"Session recordings saved",
 									"Historical score tracking",
 									"Live audience sessions (25 ppl)",

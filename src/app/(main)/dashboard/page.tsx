@@ -12,12 +12,18 @@ import {
 	History,
 } from "lucide-react";
 import {getLetterGrade, formatDate} from "@/lib/utils";
+import {PRO_AI_MONTHLY_SOFT_CAP} from "@/lib/subscription-config";
 
 export default async function DashboardPage() {
 	const session = await auth();
 	if (!session?.user?.id) redirect("/login");
 
-	const [user, aiSessions, transactions, hostedSessions] = await Promise.all([
+	const rollingAiSince = new Date();
+	rollingAiSince.setDate(rollingAiSince.getDate() - 30);
+	rollingAiSince.setHours(0, 0, 0, 0);
+
+	const [user, aiSessions, transactions, hostedSessions, rollingAiCount] =
+		await Promise.all([
 		prisma.user.findUnique({
 			where: {id: session.user.id},
 			select: {
@@ -25,6 +31,7 @@ export default async function DashboardPage() {
 				name: true,
 				pointsBalance: true,
 				subscriptionTier: true,
+				freeAISessionsRemaining: true,
 				_count: {select: {hostedSessions: true, participations: true}},
 			},
 		}),
@@ -45,17 +52,26 @@ export default async function DashboardPage() {
 			orderBy: {scheduledAt: "desc"},
 			take: 3,
 		}),
+		prisma.aISession.count({
+			where: {
+				userId: session.user.id,
+				createdAt: {gte: rollingAiSince},
+			},
+		}),
 	]);
 
 	if (!user) redirect("/login");
 
-	const monthStart = new Date();
-	monthStart.setDate(1);
-	monthStart.setHours(0, 0, 0, 0);
-	const monthSessionCount = aiSessions.filter(
-		(s: any) => new Date(s.createdAt) >= monthStart,
-	).length;
-	const freeLimit = user.subscriptionTier === "FREE" ? 5 : Infinity;
+	const aiUsageLimit =
+		user.subscriptionTier === "FREE"
+			? 5
+			: user.subscriptionTier === "PRO"
+				? PRO_AI_MONTHLY_SOFT_CAP
+				: Infinity;
+	const aiUsageDisplay =
+		user.subscriptionTier === "FREE"
+			? `${user.freeAISessionsRemaining}/5`
+			: `${rollingAiCount}/${aiUsageLimit === Infinity ? "∞" : aiUsageLimit}`;
 	const avgScore =
 		aiSessions.filter((s: any) => s.report).length > 0
 			? aiSessions
@@ -120,8 +136,11 @@ export default async function DashboardPage() {
 							color: "#ff6b35",
 						},
 						{
-							label: "This month",
-							value: `${monthSessionCount}/${freeLimit === Infinity ? "∞" : freeLimit}`,
+							label:
+								user.subscriptionTier === "FREE"
+									? "Free AI left"
+									: "AI (30d)",
+							value: aiUsageDisplay,
 							icon: Zap,
 							color: "#a78bfa",
 						},

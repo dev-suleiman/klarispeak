@@ -3,9 +3,10 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { awardPoints } from "@/lib/points";
+import { displayNameFromEmail } from "@/lib/display-name";
 
 const schema = z.object({
-  name: z.string().min(2).max(60),
+  name: z.string().max(60).optional(),
   email: z.string().email(),
   password: z.string().min(8),
 });
@@ -21,23 +22,28 @@ export async function POST(req: NextRequest) {
     }
 
     const passwordHash = await bcrypt.hash(data.password, 10);
+    const trimmed = (data.name ?? "").trim();
+    const name = trimmed.length >= 2 ? trimmed : displayNameFromEmail(data.email);
 
     const user = await prisma.user.create({
       data: {
         email: data.email,
-        name: data.name,
+        name,
         passwordHash,
-        emailVerified: true, // skip verification for MVP simplicity
+        emailVerified: true,
+        pointsBalance: 0,
       },
     });
 
-    // Award welcome points
-    await awardPoints(user.id, 50, "WELCOME_BONUS", "Welcome to KlariSpeak! 🎉");
+    await awardPoints(user.id, 75, "WELCOME_BONUS", "Welcome to KlariSpeak!");
 
-    return NextResponse.json({
-      success: true,
-      data: { id: user.id, email: user.email, name: user.name },
-    }, { status: 201 });
+    return NextResponse.json(
+      {
+        success: true,
+        data: { id: user.id, email: user.email, name: user.name },
+      },
+      { status: 201 },
+    );
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ success: false, error: error.errors[0].message }, { status: 400 });

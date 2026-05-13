@@ -86,10 +86,16 @@ export async function POST(req: NextRequest) {
             } else if (type === "subscription") {
                 // Handle subscription upgrades
                 const { tier } = metadata;
+                const normalizedTier =
+                    tier === "PRO" || tier === "COACH" ? tier : null;
+                if (!normalizedTier) {
+                    console.warn("Paystack subscription: invalid tier", tier);
+                    return NextResponse.json({ message: "Ignored invalid tier" });
+                }
 
                 await prisma.user.update({
                     where: { id: userId },
-                    data: { subscriptionTier: tier },
+                    data: { subscriptionTier: normalizedTier },
                 });
 
                 await prisma.paymentRecord.create({
@@ -98,12 +104,12 @@ export async function POST(req: NextRequest) {
                         paystackReference: reference,
                         amount: amount / 100,
                         type: "subscription",
-                        metadata: { tier },
+                        metadata: { tier: normalizedTier },
                         status: "completed",
                     },
                 });
 
-                console.log(`✅ Subscription upgraded to ${tier} for user ${userId}`);
+                console.log(`✅ Subscription upgraded to ${normalizedTier} for user ${userId}`);
             }
         }
 

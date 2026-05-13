@@ -11,9 +11,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { tier } = await req.json();
+  if (tier !== "PRO") {
+    return NextResponse.json({ error: "Invalid tier" }, { status: 400 });
+  }
   const planCode = PLAN_CODES[tier];
   if (!planCode)
-    return NextResponse.json({ error: "Invalid tier" }, { status: 400 });
+    return NextResponse.json(
+      {
+        error:
+          "Paystack plan code missing. Set PAYSTACK_PRO_PLAN_CODE in your environment.",
+      },
+      { status: 400 },
+    );
 
   try {
     const response = await fetch(

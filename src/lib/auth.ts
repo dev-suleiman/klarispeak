@@ -2,7 +2,10 @@ import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import type {SubscriptionTier, UserRole} from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { awardPoints } from "@/lib/points";
+import { displayNameFromEmail } from "@/lib/display-name";
 
 // Log configuration status (only in production for debugging)
 if (process.env.NODE_ENV === "production") {
@@ -56,6 +59,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             image: user.avatarUrl,
             subscriptionTier: user.subscriptionTier,
             pointsBalance: user.pointsBalance,
+            role: user.role,
           };
         } catch (error) {
           console.error("Auth error:", error);
@@ -73,16 +77,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             const newUser = await prisma.user.create({
               data: {
                 email: user.email!,
-                name: user.name ?? "Speaker",
+                name: user.name?.trim() || displayNameFromEmail(user.email!),
                 avatarUrl: user.image,
                 googleId: account.providerAccountId,
                 emailVerified: true,
-                pointsBalance: 50,
+                pointsBalance: 0,
               },
             });
-            await prisma.pointTransaction.create({
-              data: { userId: newUser.id, amount: 50, type: "WELCOME_BONUS", description: "Welcome to KlariSpeak! 🎉" },
-            });
+            await awardPoints(newUser.id, 75, "WELCOME_BONUS", "Welcome to KlariSpeak!");
             user.id = newUser.id;
           } else {
             user.id = existing.id;
@@ -95,25 +97,39 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       }
     },
     async jwt({ token, user, trigger }) {
-      if (user) {
+      if (user?.id) {
         token.id = user.id;
-        token.subscriptionTier = (user as any).subscriptionTier ?? "FREE";
-        token.pointsBalance = (user as any).pointsBalance ?? 50;
+        const dbUser = await prisma.user.findUnique({
+          where: { id: user.id },
+          select: { role: true, subscriptionTier: true, pointsBalance: true },
+        });
+        if (dbUser) {
+          token.role = dbUser.role;
+          token.subscriptionTier = dbUser.subscriptionTier;
+          token.pointsBalance = dbUser.pointsBalance;
+        }
       }
       if (trigger === "update" && token.id) {
-        const dbUser = await prisma.user.findUnique({ where: { id: token.id as string } });
+        const dbUser = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { role: true, subscriptionTier: true, pointsBalance: true },
+        });
         if (dbUser) {
-          token.pointsBalance = dbUser.pointsBalance;
+          token.role = dbUser.role;
           token.subscriptionTier = dbUser.subscriptionTier;
+          token.pointsBalance = dbUser.pointsBalance;
         }
       }
       return token;
     },
     async session({ session, token }) {
-      if (token && session.user) {
+      if (session.user) {
         session.user.id = token.id as string;
-        (session.user as any).subscriptionTier = token.subscriptionTier;
-        (session.user as any).pointsBalance = token.pointsBalance;
+        session.user.role = (token.role as UserRole) ?? "PRESENTER";
+        session.user.subscriptionTier =
+          (token.subscriptionTier as SubscriptionTier) ?? "FREE";
+        session.user.pointsBalance =
+          typeof token.pointsBalance === "number" ? token.pointsBalance : 0;
       }
       return session;
     },

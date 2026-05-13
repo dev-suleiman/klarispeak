@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const PROTECTED = [
-  "/dashboard",
-  "/sessions/create",
-  "/ai-practice",
-  "/settings",
-  "/profile",
-  "/sessions",
+	"/dashboard",
+	"/sessions/create",
+	"/ai-practice",
+	"/settings",
+	"/profile",
+	"/sessions",
+	"/admin",
 ];
 
 const AUTH_ROUTES = ["/login", "/register"];

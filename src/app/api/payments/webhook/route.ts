@@ -46,10 +46,10 @@ export async function POST(req: NextRequest) {
       const userId = metadata.userId;
       const tier = metadata.tier;
 
-      if (userId && tier === "PRO") {
+      if (userId && (tier === "PRO" || tier === "COACH")) {
         await prisma.user.update({
           where: { id: userId },
-          data: { subscriptionTier: "PRO" },
+          data: { subscriptionTier: tier },
         });
       }
     }
@@ -61,10 +61,10 @@ export async function POST(req: NextRequest) {
       const userId = metadata.userId;
       const tier = metadata.tier;
 
-      if (userId && tier === "PRO") {
+      if (userId && (tier === "PRO" || tier === "COACH")) {
         await prisma.user.update({
           where: { id: userId },
-          data: { subscriptionTier: "PRO" },
+          data: { subscriptionTier: tier },
         });
       }
     }

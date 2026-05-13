@@ -13,6 +13,7 @@ import {
 	Zap,
 	ChevronRight,
 	ShoppingCart,
+	Shield,
 } from "lucide-react";
 import {useState} from "react";
 import {cn} from "@/lib/utils";
@@ -32,6 +33,17 @@ export default function AppLayout({children}: {children: React.ReactNode}) {
 	const {data: session} = useSession();
 	const pathname = usePathname();
 	const [open, setOpen] = useState(false);
+
+	const adminItem = {
+		href: "/admin" as const,
+		label: "Admin",
+		icon: Shield,
+		primary: false as const,
+	};
+	const visibleNav =
+		session?.user?.role === "ADMIN"
+			? [...navItems, adminItem]
+			: navItems;
 
 	const noChrome =
 		NO_CHROME.includes(pathname) ||
@@ -74,7 +86,7 @@ export default function AppLayout({children}: {children: React.ReactNode}) {
 
 					{/* Desktop nav */}
 					<nav className="hidden md:flex items-center gap-1">
-						{navItems.map((item) => {
+						{visibleNav.map((item) => {
 							const active = pathname.startsWith(item.href);
 							if (item.primary)
 								return (
@@ -129,8 +141,7 @@ export default function AppLayout({children}: {children: React.ReactNode}) {
 									}}
 								>
 									<Zap className="w-3.5 h-3.5" />
-									{(session.user as any).pointsBalance ??
-										0}{" "}
+									{session.user.pointsBalance}{" "}
 									pts
 								</div>
 								<Link href="/settings">
@@ -192,7 +203,7 @@ export default function AppLayout({children}: {children: React.ReactNode}) {
 							borderColor: "rgba(255,255,255,0.06)",
 						}}
 					>
-						{navItems.map((item) => (
+						{visibleNav.map((item) => (
 							<Link
 								key={item.href}
 								href={item.href}
@@ -240,7 +251,7 @@ export default function AppLayout({children}: {children: React.ReactNode}) {
 						borderTop: "1px solid rgba(255,255,255,0.06)",
 					}}
 				>
-					{navItems.map((item) => {
+					{visibleNav.map((item) => {
 						const active = pathname.startsWith(item.href);
 						return (
 							<Link

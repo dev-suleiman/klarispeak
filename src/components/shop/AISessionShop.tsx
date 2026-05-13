@@ -4,6 +4,7 @@ import {Zap, Check} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Card} from "@/components/ui/card";
 import {useToast} from "@/components/ui/toast";
+import {PRO_AI_MONTHLY_SOFT_CAP} from "@/lib/subscription-config";
 
 const BUNDLES = [
 	{
@@ -162,12 +163,12 @@ export function AISessionShop() {
 					<Zap className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
 					<div className="text-sm">
 						<p className="font-semibold text-blue-900 mb-1">
-							Pro members get unlimited AI sessions
+							Pro includes {PRO_AI_MONTHLY_SOFT_CAP} AI sessions / 30
+							days
 						</p>
 						<p className="text-blue-800">
-							Upgrade to Pro ($7/month) for unlimited AI coaching,
-							free session creation, and early access to new
-							features.
+							Upgrade to Pro ($9/mo) for that monthly allowance. Packs
+							here help if you spike one busy month.
 						</p>
 					</div>
 				</div>
