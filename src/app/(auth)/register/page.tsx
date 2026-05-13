@@ -3,7 +3,8 @@ import {useState} from "react";
 import {signIn} from "next-auth/react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
-import {Mic2, ArrowRight} from "lucide-react";
+import {ArrowRight} from "lucide-react";
+import {KlariSpeakMark} from "@/components/brand/KlariSpeakMark";
 import {useToast} from "@/components/ui/toast";
 
 export default function RegisterPage() {
@@ -83,20 +84,9 @@ export default function RegisterPage() {
 					}}
 				/>
 				<div className="relative z-10 max-w-xs">
-					<div className="flex items-center gap-2.5 mb-12">
-						<div
-							className="w-8 h-8 rounded-lg flex items-center justify-center"
-							style={{background: "#e5ff00"}}
-						>
-							<Mic2
-								className="w-4 h-4"
-								style={{color: "#09090b"}}
-							/>
-						</div>
-						<span className="font-display font-700 text-xl text-white">
-							KlariSpeak
-						</span>
-					</div>
+					<Link href="/" className="mb-12 inline-block">
+						<KlariSpeakMark size="lg" />
+					</Link>
 					<h2 className="font-display font-700 text-4xl text-white mb-6">
 						Your AI coach,
 						<br />
@@ -137,20 +127,9 @@ export default function RegisterPage() {
 			{/* Right panel */}
 			<div className="flex-1 flex items-center justify-center p-6">
 				<div className="w-full max-w-sm">
-					<div className="lg:hidden flex items-center gap-2.5 mb-10">
-						<div
-							className="w-7 h-7 rounded-lg flex items-center justify-center"
-							style={{background: "#e5ff00"}}
-						>
-							<Mic2
-								className="w-3.5 h-3.5"
-								style={{color: "#09090b"}}
-							/>
-						</div>
-						<span className="font-display font-700 text-lg text-white">
-							KlariSpeak
-						</span>
-					</div>
+					<Link href="/" className="lg:hidden mb-10 inline-block">
+						<KlariSpeakMark size="md" />
+					</Link>
 
 					<h1 className="font-display font-700 text-3xl text-white mb-1">
 						Create account

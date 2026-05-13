@@ -6,6 +6,11 @@ const PERSONAS = [
 	{id: "speakers", label: "Speakers", blurb: "Keynotes & club speeches"},
 	{id: "leaders", label: "Leaders", blurb: "All-hands & hard messages"},
 	{id: "candidates", label: "Candidates", blurb: "Interviews & case walks"},
+	{
+		id: "students",
+		label: "Students & early-career",
+		blurb: "Class talks, clubs & first real stakes",
+	},
 ] as const;
 
 const LIBRARY_TEASERS = [
@@ -59,7 +64,7 @@ export function LandingValueSections() {
 						real.
 					</p>
 				</div>
-				<div className="max-w-5xl mx-auto grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+				<div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
 					{PERSONAS.map((p) => (
 						<Link
 							key={p.id}

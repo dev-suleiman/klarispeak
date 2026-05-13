@@ -21,6 +21,9 @@ export default function CreateSessionPage() {
   const { addToast } = useToast();
   const [loading, setLoading] = useState(false);
 
+  const tier = session?.user?.subscriptionTier ?? "FREE";
+  const isFreeTier = tier === "FREE";
+
   const [form, setForm] = useState({
     title: "",
     topic: "Business & Finance",
@@ -32,17 +35,20 @@ export default function CreateSessionPage() {
   });
 
   const pointsCost = calculatePointsCost(form.durationMinutes, form.maxAudienceSize);
-  const balance = (session?.user as any)?.pointsBalance ?? 0;
-  const canAfford = balance >= pointsCost;
+  const balance = session?.user?.pointsBalance ?? 0;
+  const canAfford = !isFreeTier || balance >= pointsCost;
 
-  function update(key: string, value: any) {
+  function update(key: string, value: string | number | boolean) {
     setForm(f => ({ ...f, [key]: value }));
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!session?.user) { router.push("/login"); return; }
-    if (!canAfford) { addToast({ type: "error", message: `Need ${pointsCost} points. You have ${balance}.` }); return; }
+    if (!canAfford) {
+      addToast({ type: "error", message: `Need ${pointsCost} points. You have ${balance}.` });
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/sessions", {
@@ -52,10 +58,13 @@ export default function CreateSessionPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Failed to create session");
-      addToast({ type: "success", message: `Session created! -${pointsCost} pts` });
+      addToast({
+        type: "success",
+        message: isFreeTier ? `Session created! −${pointsCost} pts` : "Session created!",
+      });
       router.push(`/sessions/${data.data.id}`);
-    } catch (err: any) {
-      addToast({ type: "error", message: err.message });
+    } catch (err: unknown) {
+      addToast({ type: "error", message: err instanceof Error ? err.message : "Failed" });
     } finally {
       setLoading(false);
     }
@@ -146,29 +155,39 @@ export default function CreateSessionPage() {
           </div>
         </Card>
 
-        {/* Cost summary */}
         <Card className={`p-5 ${canAfford ? "border-primary/20 bg-primary/5" : "border-destructive/20 bg-destructive/5"}`}>
           <div className="flex items-start gap-3">
             <Coins className={`w-5 h-5 mt-0.5 ${canAfford ? "text-primary" : "text-destructive"}`} />
             <div className="flex-1">
               <div className="flex justify-between items-center mb-1">
-                <span className="font-semibold">Session cost</span>
+                <span className="font-semibold">{isFreeTier ? "Session cost" : "Reference point cost"}</span>
                 <span className={`text-2xl font-extrabold ${canAfford ? "text-primary" : "text-destructive"}`}>{pointsCost} pts</span>
               </div>
-              <p className="text-sm text-muted-foreground">Your balance: {balance} pts</p>
+              <p className="text-sm text-muted-foreground">
+                {isFreeTier
+                  ? "Free hosts pay this once when the session is created."
+                  : "Pro hosts are not charged points when creating a session. This value is used for audience rewards."}
+              </p>
+              <p className="text-sm text-muted-foreground mt-1">Your balance: {balance} pts</p>
               {!canAfford && (
                 <p className="text-sm text-destructive font-medium mt-1">
-                  You need {pointsCost - balance} more points. Attend sessions to earn them!
+                  You need {pointsCost - balance} more points. Attend sessions to earn them, or visit the shop.
                 </p>
+              )}
+              {canAfford && isFreeTier && (
+                <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+                  <Info className="w-3.5 h-3.5" />
+                  You&apos;ll have {balance - pointsCost} pts after creating this session.
+                </div>
+              )}
+              {canAfford && !isFreeTier && (
+                <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+                  <Info className="w-3.5 h-3.5" />
+                  Earn points by joining others&apos; sessions as audience.
+                </div>
               )}
             </div>
           </div>
-          {canAfford && (
-            <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-              <Info className="w-3.5 h-3.5" />
-              You'll have {balance - pointsCost} pts remaining after creating this session.
-            </div>
-          )}
         </Card>
 
         <Button type="submit" size="lg" className="w-full" loading={loading} disabled={!canAfford}>

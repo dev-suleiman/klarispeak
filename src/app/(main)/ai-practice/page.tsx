@@ -684,7 +684,20 @@ export default function AIPracticePage() {
 	);
 	const [surpriseLoading, setSurpriseLoading] = useState(false);
 	const [elapsed, setElapsed] = useState(0);
-	const [pastSessions, setPastSessions] = useState<any[]>([]);
+	const [pastSessions, setPastSessions] = useState<
+		{
+			id: string;
+			topic: string;
+			createdAt: string;
+			report?: {overallScore?: number} | null;
+		}[]
+	>([]);
+	const [historyMeta, setHistoryMeta] = useState<{
+		total: number;
+		shown: number;
+		cap: number;
+		truncated: boolean;
+	} | null>(null);
 
 	const [displayTranscript, setDisplayTranscript] = useState("");
 	const [displayInterim, setDisplayInterim] = useState("");
@@ -710,7 +723,20 @@ export default function AIPracticePage() {
 		if (session?.user?.id)
 			fetch("/api/ai-sessions")
 				.then((r) => r.json())
-				.then((d) => setPastSessions(d.data ?? []));
+				.then((d) => {
+					setPastSessions(d.data ?? []);
+					if (d.history && typeof d.history.total === "number") {
+						setHistoryMeta(d.history);
+					} else {
+						const n = Array.isArray(d.data) ? d.data.length : 0;
+						setHistoryMeta({
+							total: n,
+							shown: n,
+							cap: n,
+							truncated: false,
+						});
+					}
+				});
 	}, [session?.user?.id]);
 
 	useEffect(() => {
@@ -1213,6 +1239,32 @@ export default function AIPracticePage() {
 									>
 										Recent sessions
 									</p>
+									{historyMeta?.truncated ? (
+										<p
+											className="text-[11px] mt-1 leading-snug"
+											style={{color: "rgba(255,255,255,0.28)"}}
+										>
+											Showing {historyMeta.shown} of {historyMeta.total}{" "}
+											in the hub.{" "}
+											<Link
+												href="/pricing"
+												className="underline decoration-[#e5ff00]/50 text-[#e5ff00]/90"
+											>
+												Pro
+											</Link>{" "}
+											loads more history here.
+										</p>
+									) : null}
+									{(session?.user?.subscriptionTier === "PRO" ||
+										session?.user?.subscriptionTier === "COACH") &&
+									pastSessions.length >= 2 ? (
+										<Link
+											href="/ai-practice/compare"
+											className="mt-2 inline-block text-[11px] font-semibold text-[#e5ff00] hover:underline"
+										>
+											Compare two takes →
+										</Link>
+									) : null}
 								</div>
 								{pastSessions.length === 0 ? (
 									<p
@@ -1225,9 +1277,7 @@ export default function AIPracticePage() {
 									</p>
 								) : (
 									<div className="space-y-1">
-										{pastSessions
-											.slice(0, 5)
-											.map((s: any) => (
+										{pastSessions.map((s) => (
 												<Link
 													key={s.id}
 													href={`/ai-practice/${s.id}/report`}
@@ -1262,7 +1312,7 @@ export default function AIPracticePage() {
 														</p>
 													</div>
 												</Link>
-											))}
+										))}
 									</div>
 								)}
 							</div>

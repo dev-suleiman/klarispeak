@@ -63,6 +63,15 @@ export default async function AIReportPage({ params }: { params: { id: string } 
   }
 
   const r = aiSession.report;
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { subscriptionTier: true },
+  });
+  const canExport =
+    dbUser?.subscriptionTier === "PRO" || dbUser?.subscriptionTier === "COACH";
+  const isCompact =
+    (r as { reportTier?: string }).reportTier === "COMPACT";
+
   const grade = getLetterGrade(r.overallScore);
   const fillerBreakdown = r.fillerWordBreakdown as Record<string, number>;
   const improvements = r.improvements as string[];
@@ -79,7 +88,27 @@ export default async function AIReportPage({ params }: { params: { id: string } 
           <ArrowLeft className="w-4 h-4" /> Back to studio
         </Link>
 
-        {/* Hero score */}
+        {isCompact ? (
+          <div className="mb-6 rounded-2xl px-4 py-3 text-sm" style={{ background: "rgba(229,255,0,0.08)", border: "1px solid rgba(229,255,0,0.2)", color: "rgba(255,255,255,0.85)" }}>
+            <span className="font-semibold text-[#e5ff00]">Free insight report.</span>{" "}
+            You get scores, a concise debrief, and two focus areas (transcript-based pacing — no audio-deep analysis).
+            {" "}
+            <Link href="/pricing" className="underline font-medium text-white hover:text-[#e5ff00]">Upgrade to Pro</Link>
+            {" "}for full coach debriefs, audio-aware pause analysis, compare takes, and report export.
+          </div>
+        ) : null}
+
+        {canExport ? (
+          <div className="mb-6">
+            <a
+              href={`/api/ai-sessions/${params.id}/export`}
+              className="inline-flex rounded-xl border px-4 py-2 text-sm font-semibold transition-colors hover:border-[rgba(229,255,0,0.35)]"
+              style={{ borderColor: "rgba(255,255,255,0.12)", color: "#e5ff00" }}
+            >
+              Download report (.md)
+            </a>
+          </div>
+        ) : null}
         <div className="relative rounded-3xl p-8 mb-6 overflow-hidden"
           style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
           <div className="absolute inset-0 pointer-events-none"
@@ -144,7 +173,7 @@ export default async function AIReportPage({ params }: { params: { id: string } 
         <div className="rounded-2xl p-7 mb-5" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
           <div className="flex items-center gap-2 mb-5">
             <Target className="w-5 h-5" style={{ color: "#ff6b35" }} />
-            <h2 className="font-display font-700 text-xl text-white">3 Things to Work On</h2>
+            <h2 className="font-display font-700 text-xl text-white">Things to work on</h2>
           </div>
           <div className="space-y-4">
             {improvements.map((item, i) => (
@@ -182,7 +211,7 @@ export default async function AIReportPage({ params }: { params: { id: string } 
         )}
 
         {/* Pause analysis */}
-        {(pauseAnalysis?.totalPauses ?? 0) > 0 && (
+        {(pauseAnalysis?.totalPauses ?? 0) > 0 && !isCompact ? (
           <div className="rounded-2xl p-7 mb-5" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
             <div className="flex items-center gap-2 mb-4">
               <Clock className="w-5 h-5" style={{ color: "#60a5fa" }} />
@@ -201,7 +230,7 @@ export default async function AIReportPage({ params }: { params: { id: string } 
               ))}
             </div>
           </div>
-        )}
+        ) : null}
 
         {/* Actions */}
         <div className="flex gap-3 pt-2">

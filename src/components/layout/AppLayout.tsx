@@ -3,7 +3,6 @@ import {usePathname} from "next/navigation";
 import Link from "next/link";
 import {useSession} from "next-auth/react";
 import {
-	Mic2,
 	LayoutDashboard,
 	Users,
 	Brain,
@@ -17,6 +16,7 @@ import {
 } from "lucide-react";
 import {useState} from "react";
 import {cn} from "@/lib/utils";
+import {KlariSpeakMark} from "@/components/brand/KlariSpeakMark";
 
 const NO_CHROME = ["/login", "/register"];
 const ROOM_PAGES = ["/room"];
@@ -69,19 +69,8 @@ export default function AppLayout({children}: {children: React.ReactNode}) {
 				/>
 				<div className="relative w-full max-w-6xl mx-auto px-5 h-full flex items-center justify-between">
 					{/* Logo */}
-					<Link href="/" className="flex items-center gap-2.5 group">
-						<div
-							className="w-7 h-7 rounded-lg flex items-center justify-center"
-							style={{background: "#e5ff00"}}
-						>
-							<Mic2
-								className="w-3.5 h-3.5"
-								style={{color: "#09090b"}}
-							/>
-						</div>
-						<span className="font-display font-800 text-lg text-white tracking-tight">
-							KlariSpeak
-						</span>
+					<Link href="/" className="flex items-center group">
+						<KlariSpeakMark size="md" />
 					</Link>
 
 					{/* Desktop nav */}

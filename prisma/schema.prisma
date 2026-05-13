@@ -28,6 +28,11 @@ enum SessionStatus {
   CANCELLED
 }
 
+enum ReportTier {
+  COMPACT
+  FULL
+}
+
 model User {
   id                      String           @id @default(cuid())
   email                   String           @unique
@@ -165,8 +170,9 @@ model AISession {
 }
 
 model AIReport {
-  id                  String   @id @default(cuid())
-  aiSessionId         String   @unique
+  id                  String     @id @default(cuid())
+  aiSessionId         String     @unique
+  reportTier          ReportTier @default(FULL)
   overallScore        Float
   paceScore           Float
   clarityScore        Float
@@ -176,9 +182,9 @@ model AIReport {
   fillerWordCount     Int
   fillerWordBreakdown Json
   pauseAnalysis       Json
-  coachNote           String   @db.Text
+  coachNote           String     @db.Text
   improvements        Json
-  createdAt           DateTime @default(now())
+  createdAt           DateTime   @default(now())
 
   aiSession AISession @relation(fields: [aiSessionId], references: [id])
 }

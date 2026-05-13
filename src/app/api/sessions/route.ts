@@ -74,11 +74,14 @@ export async function POST(req: NextRequest) {
 
     const pointsCost = calculatePointsCost(data.durationMinutes, data.maxAudienceSize);
 
-    if (user.pointsBalance < pointsCost && user.subscriptionTier === "FREE") {
-      return NextResponse.json({
-        success: false,
-        error: `Insufficient points. Need ${pointsCost}, have ${user.pointsBalance}.`,
-      }, { status: 402 });
+    if (user.subscriptionTier === "FREE" && user.pointsBalance < pointsCost) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Insufficient points. Need ${pointsCost}, have ${user.pointsBalance}.`,
+        },
+        { status: 402 }
+      );
     }
 
     // Create Daily.co room
@@ -110,7 +113,6 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Deduct points for free tier
     if (user.subscriptionTier === "FREE") {
       await deductPoints(
         session.user.id,

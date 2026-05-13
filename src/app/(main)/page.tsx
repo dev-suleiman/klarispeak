@@ -15,6 +15,7 @@ import {
 import {prisma} from "@/lib/db";
 import {auth} from "@/lib/auth";
 import {LandingValueSections} from "@/components/marketing/LandingValueSections";
+import {KlariSpeakMark} from "@/components/brand/KlariSpeakMark";
 import {PRO_AI_MONTHLY_SOFT_CAP} from "@/lib/subscription-config";
 
 async function getStats() {
@@ -817,20 +818,9 @@ export default async function LandingPage() {
 				style={{borderTop: "1px solid rgba(255,255,255,0.05)"}}
 			>
 				<div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-					<div className="flex items-center gap-2">
-						<div
-							className="w-6 h-6 rounded-md flex items-center justify-center"
-							style={{background: "#e5ff00"}}
-						>
-							<Mic2
-								className="w-3 h-3"
-								style={{color: "#09090b"}}
-							/>
-						</div>
-						<span className="font-display font-700 text-white">
-							KlariSpeak
-						</span>
-					</div>
+					<Link href="/" className="inline-flex">
+						<KlariSpeakMark size="sm" />
+					</Link>
 					<p
 						className="text-xs"
 						style={{color: "rgba(255,255,255,0.25)"}}
