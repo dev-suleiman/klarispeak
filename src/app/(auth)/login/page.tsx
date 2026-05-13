@@ -1,15 +1,12 @@
 "use client";
 import {useState} from "react";
-import {signIn, useSession} from "next-auth/react";
-import {useRouter} from "next/navigation";
+import {signIn} from "next-auth/react";
 import Link from "next/link";
 import {Mic2, Eye, EyeOff, ArrowRight} from "lucide-react";
 import {useToast} from "@/components/ui/toast";
 
 export default function LoginPage() {
-	const router = useRouter();
 	const {addToast} = useToast();
-	const {data: session, status} = useSession();
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [showPass, setShowPass] = useState(false);
@@ -18,42 +15,14 @@ export default function LoginPage() {
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
 		setLoading(true);
-		try {
-			const result = await signIn("credentials", {
-				email,
-				password,
-				redirect: false,
-			});
-			
-			console.log("SignIn result:", {
-				ok: result?.ok,
-				error: result?.error,
-				status: result?.status,
-			});
-			
-			if (result?.error) {
-				addToast({type: "error", message: "Invalid email or password"});
-				setLoading(false);
-				return;
-			}
-			
-			if (result?.ok) {
-				console.log("SignIn successful, session status:", status);
-				// NextAuth with redirect: false still sets the cookie, just give it time
-				await new Promise(resolve => setTimeout(resolve, 1500));
-				console.log("Redirecting to /ai-practice");
-				router.push("/ai-practice");
-				return;
-			}
-			
-			// Fallback
-			addToast({type: "error", message: "Sign in failed"});
-			setLoading(false);
-		} catch (error) {
-			console.error("Sign in error:", error);
-			addToast({type: "error", message: "An error occurred. Please try again."});
-			setLoading(false);
-		}
+		
+		// Use NextAuth's built-in redirect - it handles session/cookie setup properly
+		await signIn("credentials", {
+			email,
+			password,
+			redirect: true,
+			callbackUrl: "/ai-practice",
+		});
 	}
 
 	const inputStyle = {
