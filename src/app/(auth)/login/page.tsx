@@ -17,16 +17,22 @@ export default function LoginPage() {
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
 		setLoading(true);
-		const result = await signIn("credentials", {
-			email,
-			password,
-			redirect: false,
-		});
-		if (result?.error) {
-			addToast({type: "error", message: "Invalid email or password"});
+		try {
+			const result = await signIn("credentials", {
+				email,
+				password,
+				redirect: false,
+			});
+			if (result?.error) {
+				addToast({type: "error", message: "Invalid email or password"});
+				setLoading(false);
+			} else if (result?.ok) {
+				router.push("/ai-practice");
+			}
+		} catch (error) {
+			console.error("Sign in error:", error);
+			addToast({type: "error", message: "An error occurred. Please try again."});
 			setLoading(false);
-		} else {
-			router.push("/ai-practice");
 		}
 	}
 

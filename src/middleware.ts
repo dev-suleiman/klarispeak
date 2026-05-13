@@ -6,20 +6,27 @@ const PROTECTED = [
   "/ai-practice",
   "/settings",
   "/profile",
+  "/sessions",
 ];
+
+const AUTH_ROUTES = ["/login", "/register"];
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  
+  // Don't apply middleware to auth routes
+  if (AUTH_ROUTES.some((route) => pathname.startsWith(route))) {
+    return NextResponse.next();
+  }
+  
   const isProtected = PROTECTED.some((p) => pathname.startsWith(p));
 
   if (!isProtected) return NextResponse.next();
 
-  // Check for any NextAuth session cookie (works for both JWT and database strategies)
+  // Check for NextAuth session cookie - correct names for both dev and prod
   const sessionCookie =
-    req.cookies.get("__Host-authjs.session-token") ??
-    req.cookies.get("authjs.session-token") ??
-    req.cookies.get("__Secure-next-auth.session-token") ??
-    req.cookies.get("next-auth.session-token");
+    req.cookies.get("__Host-authjs.session-token") || // Production (HTTPS)
+    req.cookies.get("authjs.session-token"); // Development (HTTP)
 
   if (!sessionCookie) {
     const loginUrl = new URL("/login", req.url);

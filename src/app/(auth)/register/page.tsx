@@ -32,7 +32,12 @@ export default function RegisterPage() {
 			});
 			const data = await res.json();
 			if (!res.ok) throw new Error(data.error);
-			await signIn("credentials", {email, password, redirect: false});
+			const signInResult = await signIn("credentials", {email, password, redirect: false});
+			if (signInResult?.error) {
+				addToast({type: "error", message: "Sign in failed. Please try logging in."});
+				setLoading(false);
+				return;
+			}
 			addToast({
 				type: "success",
 				message: "Welcome to KlariSpeak! 🎉 5 free AI sessions await.",
