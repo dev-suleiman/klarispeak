@@ -29,11 +29,13 @@ export function middleware(req: NextRequest) {
     req.cookies.get("authjs.session-token")?.value; // Development (HTTP)
 
   if (!sessionToken) {
+    console.log(`[Middleware] No session found for ${pathname}, redirecting to login`);
     const loginUrl = new URL("/login", req.url);
     loginUrl.searchParams.set("callbackUrl", pathname);
     return NextResponse.redirect(loginUrl);
   }
 
+  console.log(`[Middleware] Session valid for ${pathname}`);
   return NextResponse.next();
 }
 

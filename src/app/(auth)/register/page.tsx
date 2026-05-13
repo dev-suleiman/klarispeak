@@ -32,20 +32,32 @@ export default function RegisterPage() {
 			});
 			const data = await res.json();
 			if (!res.ok) throw new Error(data.error);
-			const signInResult = await signIn("credentials", {email, password, redirect: false});
+			
+			// Sign in after successful registration
+			const signInResult = await signIn("credentials", {
+				email,
+				password,
+				redirect: false,
+			});
+			
 			if (signInResult?.error) {
 				console.error("Sign in error:", signInResult.error);
-				addToast({type: "error", message: "Sign in failed. Please try logging in."});
+				addToast({type: "error", message: "Account created! Please log in."});
+				// Redirect to login instead
 				setLoading(false);
+				setTimeout(() => router.push("/login"), 1000);
 				return;
 			}
-			addToast({
-				type: "success",
-				message: "Welcome to KlariSpeak! 🎉 5 free AI sessions await.",
-			});
-			// Wait a moment for session to be set before redirecting
-			await new Promise(resolve => setTimeout(resolve, 500));
-			router.push("/ai-practice");
+			
+			if (signInResult?.ok) {
+				addToast({
+					type: "success",
+					message: "Welcome to KlariSpeak! 🎉 5 free AI sessions await.",
+				});
+				// Wait for session to propagate
+				await new Promise(resolve => setTimeout(resolve, 1500));
+				router.push("/ai-practice");
+			}
 		} catch (err: any) {
 			console.error("Register error:", err);
 			addToast({type: "error", message: err.message});
