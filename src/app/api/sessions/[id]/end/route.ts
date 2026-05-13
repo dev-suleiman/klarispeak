@@ -16,11 +16,28 @@ export async function POST(_req: NextRequest, { params }: { params: { id: string
     include: { participants: { include: { user: true } } },
   });
   if (!s || s.presenterId !== session.user.id) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  if (s.status !== "LIVE") return NextResponse.json({ error: "Session is not live" }, { status: 400 });
+
+  if (s.status === "COMPLETED" || s.status === "CANCELLED") {
+    return NextResponse.json({ success: true, alreadyEnded: true });
+  }
+
+  if (s.status !== "LIVE" && s.status !== "SCHEDULED") {
+    return NextResponse.json({ error: "Session cannot be ended from this state" }, { status: 400 });
+  }
 
   const endedAt = new Date();
+
+  // Never started (still scheduled): close without attendance math — frees hosts stuck without going LIVE.
+  if (s.status === "SCHEDULED") {
+    await prisma.presentationSession.update({
+      where: { id: params.id },
+      data: { status: "COMPLETED", endedAt },
+    });
+    return NextResponse.json({ success: true, endedAs: "SCHEDULED" });
+  }
+
   const startedAt = s.startedAt ?? new Date(Date.now() - s.durationMinutes * 60 * 1000);
-  const actualDurationMs = endedAt.getTime() - startedAt.getTime();
+  const actualDurationMs = Math.max(endedAt.getTime() - startedAt.getTime(), 1);
 
   // Award points to participants based on attendance
   const pointsAwards = [];

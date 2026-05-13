@@ -8,6 +8,7 @@ import {Badge} from "@/components/ui/badge";
 import {Card} from "@/components/ui/card";
 import {formatDate, formatTime, formatRelativeTime} from "@/lib/utils";
 import {JoinButton} from "./JoinButton";
+import {PresenterEndSessionButton} from "@/components/sessions/PresenterEndSessionButton";
 
 export default async function SessionDetailPage({
 	params,
@@ -164,12 +165,19 @@ export default async function SessionDetailPage({
 								</p>
 							</div>
 							{isPresenter ? (
-								<Link href={`/sessions/${s.id}/room`}>
-									<Button>
-										<Video className="w-4 h-4" />
-										Return to Room
-									</Button>
-								</Link>
+								<div className="flex flex-wrap items-center justify-end gap-2">
+									<PresenterEndSessionButton
+										sessionId={s.id}
+										label="End session"
+										variant="destructive"
+									/>
+									<Link href={`/sessions/${s.id}/room`}>
+										<Button>
+											<Video className="w-4 h-4" />
+											Return to Room
+										</Button>
+									</Link>
+								</div>
 							) : canJoin && session?.user ? (
 								<JoinButton sessionId={s.id} />
 							) : !session?.user ? (
@@ -186,12 +194,22 @@ export default async function SessionDetailPage({
 						<p className="font-semibold mb-3">
 							You're hosting this session
 						</p>
-						<Link href={`/sessions/${s.id}/room`}>
-							<Button size="lg" className="w-full">
-								<Video className="w-4 h-4" />
-								Start Session
-							</Button>
-						</Link>
+						<div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+							<Link href={`/sessions/${s.id}/room`} className="flex-1">
+								<Button size="lg" className="w-full">
+									<Video className="w-4 h-4" />
+									Open room & start
+								</Button>
+							</Link>
+							<PresenterEndSessionButton
+								sessionId={s.id}
+								label="End without going live"
+								variant="outline"
+							/>
+						</div>
+						<p className="mt-3 text-xs text-muted-foreground">
+							If you won&apos;t run this session, end it here so your dashboard stays accurate. Points spent to create the session are not refunded.
+						</p>
 					</Card>
 				)}
 

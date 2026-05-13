@@ -161,18 +161,16 @@ After first deploy, run migrations:
 npx prisma migrate deploy
 ```
 
-## Payments Setup
+## Payments Setup (Paystack)
 
-### Stripe
+Payments use **Paystack** (not Stripe in this codebase).
 
-1. Create products in Stripe Dashboard
-2. Add price IDs to env vars
-3. Set up webhook: `https://yourdomain.com/api/payments/webhook`
-4. Events to listen: `checkout.session.completed`, `customer.subscription.deleted`
+1. Add `PAYSTACK_SECRET_KEY` and `PAYSTACK_PUBLIC_KEY` (see `ENV_SETUP.md`).
+2. Set `PAYSTACK_PRO_PLAN_CODE` for Pro subscription plan codes from the Paystack dashboard.
+3. **Webhook URL (single endpoint):** `https://yourdomain.com/api/payments/webhook`
+4. Paystack will send signed events; the app handles `charge.success` (points packs, AI session packs, subscription upgrades) and subscription lifecycle events.
 
-### Paystack
-
-For Africa/emerging markets payments, integrate Paystack popup on the pricing page using `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY`.
+`NEXTAUTH_URL` must match your deployed origin (used for Paystack `callback_url` and auth).
 
 ## AI Coaching
 

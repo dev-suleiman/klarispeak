@@ -1427,70 +1427,77 @@ export default function AIPracticePage() {
 			</div>
 		);
 
-	// ── RECORDING — video left, sidebar right ────────
+	// ── RECORDING — stage + sidebar; stacked on small screens ──
 	if (phase === "recording")
 		return (
 			<div
-				className="fixed inset-0 z-50 flex flex-col"
+				className="fixed inset-0 z-50 flex min-h-0 flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
 				style={{background: "#06060a"}}
 			>
 				{/* TOP BAR */}
 				<div
-					className="flex-shrink-0 flex items-center justify-between px-4 py-2.5"
+					className="z-20 flex min-w-0 flex-shrink-0 flex-col"
 					style={{
 						background: "rgba(6,6,10,0.95)",
 						borderBottom: "1px solid rgba(255,255,255,0.07)",
-						zIndex: 20,
 					}}
 				>
-					<div className="flex items-center gap-3">
-						<div
-							className="flex items-center gap-2 px-3 py-1.5 rounded-full"
-							style={{
-								background: "rgba(239,68,68,0.15)",
-								border: "1px solid rgba(239,68,68,0.35)",
-							}}
-						>
+					<div className="flex min-w-0 items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
+						<div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
 							<div
-								className="w-2 h-2 rounded-full animate-recording"
-								style={{background: "#ef4444"}}
-							/>
-							<span
-								className="text-xs font-bold"
-								style={{color: "#ef4444"}}
+								className="flex items-center gap-1.5 rounded-full px-2 py-1.5 sm:gap-2 sm:px-3"
+								style={{
+									background: "rgba(239,68,68,0.15)",
+									border: "1px solid rgba(239,68,68,0.35)",
+								}}
 							>
-								REC
+								<div
+									className="h-2 w-2 shrink-0 rounded-full animate-recording"
+									style={{background: "#ef4444"}}
+								/>
+								<span
+									className="text-[11px] font-bold sm:text-xs"
+									style={{color: "#ef4444"}}
+								>
+									REC
+								</span>
+							</div>
+							<span className="font-display font-700 text-lg text-white tabular-nums sm:text-xl">
+								{fmt(elapsed)}
 							</span>
 						</div>
-						<span className="font-display font-700 text-xl text-white tabular-nums">
-							{fmt(elapsed)}
-						</span>
-					</div>
 
+						<p
+							className="mx-2 hidden min-w-0 flex-1 truncate text-center text-sm font-medium md:block"
+							style={{color: "rgba(255,255,255,0.5)"}}
+						>
+							{topic}
+						</p>
+
+						<button
+							type="button"
+							onClick={stopAndAnalyze}
+							className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-all hover:opacity-90 sm:gap-2 sm:px-4 sm:text-sm"
+							style={{background: "#e5ff00", color: "#09090b"}}
+						>
+							<Square className="h-3 w-3 shrink-0 fill-current sm:h-3.5 sm:w-3.5" />
+							<span className="hidden sm:inline">Stop & Analyze</span>
+							<span className="sm:hidden">Stop</span>
+						</button>
+					</div>
 					<p
-						className="text-sm font-medium truncate max-w-xs hidden sm:block"
-						style={{color: "rgba(255,255,255,0.5)"}}
+						className="truncate px-3 pb-2.5 text-xs font-medium md:hidden"
+						style={{color: "rgba(255,255,255,0.45)"}}
 					>
 						{topic}
 					</p>
-
-					<button
-						onClick={stopAndAnalyze}
-						className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold hover:opacity-90 transition-all"
-						style={{background: "#e5ff00", color: "#09090b"}}
-					>
-						<Square className="w-3.5 h-3.5 fill-current" />
-						<span className="hidden sm:inline">Stop & Analyze</span>
-						<span className="sm:hidden">Stop</span>
-					</button>
 				</div>
 
-				{/* MAIN: video + sidebar */}
-				<div className="flex-1 flex overflow-hidden">
+				{/* MAIN: video/audio stage, then metrics + transcript (column on mobile) */}
+				<div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
 					{/* LEFT — video or audio visualizer */}
 					<div
-						className="flex-1 relative"
-						style={{background: "#000"}}
+						className="relative h-[min(42dvh,320px)] min-h-[200px] shrink-0 bg-black md:h-auto md:min-h-0 md:flex-1"
 					>
 						{mode === "video" ? (
 							<video
@@ -1507,34 +1514,28 @@ export default function AIPracticePage() {
 							/>
 						) : (
 							<div
-								className="w-full h-full flex flex-col items-center justify-center gap-6"
+								className="flex h-full w-full flex-col items-center justify-center gap-4 px-4 py-4 sm:gap-6"
 								style={{background: "#06060a"}}
 							>
 								<div
-									className="flex items-center gap-2 px-4 py-2 rounded-full"
+									className="flex max-w-full items-center gap-2 rounded-full px-3 py-2 sm:px-4"
 									style={{
 										background: "rgba(239,68,68,0.12)",
 										border: "1px solid rgba(239,68,68,0.25)",
 									}}
 								>
 									<Mic
-										className="w-4 h-4"
+										className="h-4 w-4 shrink-0"
 										style={{color: "#ef4444"}}
 									/>
 									<span
-										className="text-sm font-semibold"
+										className="text-xs font-semibold sm:text-sm"
 										style={{color: "#ef4444"}}
 									>
 										Microphone active
 									</span>
 								</div>
-								<div
-									style={{
-										width: "80%",
-										maxWidth: "500px",
-										height: "80px",
-									}}
-								>
+								<div className="h-16 w-full max-w-[min(100%,500px)] px-2 sm:h-20">
 									<WaveformCanvas analyser={analyserNode} />
 								</div>
 								<p
@@ -1549,26 +1550,24 @@ export default function AIPracticePage() {
 						{/* Waveform strip at bottom of video */}
 						{mode === "video" && (
 							<div
-								className="absolute bottom-0 left-0 right-0 px-6 py-4"
+								className="absolute bottom-0 left-0 right-0 px-3 py-3 sm:px-6 sm:py-4"
 								style={{
 									background:
 										"linear-gradient(to top, rgba(6,6,10,0.85) 0%, transparent 100%)",
 								}}
 							>
-								<div style={{height: "48px"}}>
+								<div className="h-10 sm:h-12">
 									<WaveformCanvas analyser={analyserNode} />
 								</div>
 							</div>
 						)}
 					</div>
 
-					{/* RIGHT SIDEBAR */}
+					{/* METRICS + TRANSCRIPT — full width under stage on mobile */}
 					<div
-						className="flex-shrink-0 flex flex-col overflow-hidden"
+						className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-t border-white/10 md:w-[300px] md:max-w-[300px] md:flex-none md:border-l md:border-t-0"
 						style={{
-							width: "300px",
 							background: "rgba(8,8,12,0.98)",
-							borderLeft: "1px solid rgba(255,255,255,0.07)",
 						}}
 					>
 						{/* Metrics */}

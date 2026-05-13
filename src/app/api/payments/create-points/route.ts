@@ -1,13 +1,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
-
-const POINT_BUNDLES = {
-    SMALL: { points: 5, price: 0.5 },
-    MEDIUM: { points: 15, price: 1.0 },
-    LARGE: { points: 40, price: 2.0 },
-    XL: { points: 100, price: 5.0 },
-} as const;
+import { getPointPurchaseBundle } from "@/lib/points-shop-catalog";
 
 export async function POST(req: NextRequest) {
     try {
@@ -17,12 +11,12 @@ export async function POST(req: NextRequest) {
         }
 
         const { bundleType } = await req.json();
+        const bundle = typeof bundleType === "string" ? getPointPurchaseBundle(bundleType) : undefined;
 
-        if (!bundleType || !Object.keys(POINT_BUNDLES).includes(bundleType)) {
+        if (!bundle) {
             return NextResponse.json({ error: "Invalid bundle type" }, { status: 400 });
         }
 
-        const bundle = POINT_BUNDLES[bundleType as keyof typeof POINT_BUNDLES];
         const user = await prisma.user.findUnique({
             where: { email: session.user.email },
             select: { id: true, email: true },
@@ -32,7 +26,8 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "User not found" }, { status: 404 });
         }
 
-        // Initialize Paystack transaction
+        const amountCents = Math.round(bundle.priceUsd * 100);
+
         const paystackResponse = await fetch("https://api.paystack.co/transaction/initialize", {
             method: "POST",
             headers: {
@@ -41,10 +36,10 @@ export async function POST(req: NextRequest) {
             },
             body: JSON.stringify({
                 email: user.email,
-                amount: Math.round(bundle.price * 100), // Paystack uses cents
+                amount: amountCents,
                 metadata: {
                     userId: user.id,
-                    bundleType,
+                    bundleType: bundle.id,
                     type: "points",
                     points: bundle.points,
                 },
@@ -63,8 +58,9 @@ export async function POST(req: NextRequest) {
             checkoutUrl: paystackData.data.authorization_url,
             message: `Redirecting to payment...`,
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Points purchase error:", error);
-        return NextResponse.json({ error: error.message || "Purchase failed" }, { status: 500 });
+        const message = error instanceof Error ? error.message : "Purchase failed";
+        return NextResponse.json({ error: message }, { status: 500 });
     }
 }

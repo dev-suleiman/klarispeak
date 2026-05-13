@@ -76,14 +76,21 @@ export function getAverageRating(ratings: number[]): number {
   return ratings.reduce((a, b) => a + b, 0) / ratings.length;
 }
 /**
- * Points to create a live session (Free tier charged on create).
- * Tuned so cost exceeds what one audience member can usually earn from the same session
- * (attendance + feedback in `points-economy.ts`), nudging shortfalls toward the shop.
+ * Points charged when a Free-tier user creates a live session (length + max audience).
+ * Audience earn rates live in `points-economy.ts`; shop copy uses `liveSessionPointsCostRange()`.
  */
 export function calculatePointsCost(durationMinutes: number, maxAudienceSize: number): number {
   const audienceFactor = Math.max(0, maxAudienceSize - 2) * 4;
   const durationPremium = durationMinutes >= 15 ? 10 : 0;
   return 10 + audienceFactor + durationPremium;
+}
+
+/** Min/max points to host a live session with current pricing rules (Free tier). */
+export function liveSessionPointsCostRange(): { min: number; max: number } {
+  return {
+    min: calculatePointsCost(10, 2),
+    max: calculatePointsCost(15, 8),
+  };
 }
 
 export function countFillerWords(text: string): { total: number; breakdown: Record<string, number> } {

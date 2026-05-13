@@ -1,94 +1,207 @@
-import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
-import { prisma } from "@/lib/db";
+import {NextRequest, NextResponse} from "next/server";
+import {AI_SESSION_PRICING, purchaseAISessions} from "@/lib/ai-sessions";
+import {prisma} from "@/lib/db";
+import {awardPoints} from "@/lib/points";
+import {getPointPurchaseBundle} from "@/lib/points-shop-catalog";
 
+function verifyPaystackSignature(body: string, signature: string | null): boolean {
+	const secret = process.env.PAYSTACK_SECRET_KEY;
+	if (!secret || !signature) return false;
+	const hash = crypto.createHmac("sha512", secret).update(body).digest("hex");
+	return hash === signature;
+}
+
+/**
+ * Single Paystack webhook: shop points, AI session packs, subscription upgrades,
+ * and subscription lifecycle. Configure this URL in Paystack (not `/paystack-webhook`).
+ */
 export async function POST(req: NextRequest) {
-  try {
-    const body = await req.text();
-    const signature = req.headers.get("x-paystack-signature");
+	try {
+		const body = await req.text();
+		const signature = req.headers.get("x-paystack-signature");
 
-    // Verify webhook signature using HMAC-SHA512
-    if (!signature) {
-      return NextResponse.json(
-        { error: "Missing signature" },
-        { status: 400 }
-      );
-    }
+		if (!verifyPaystackSignature(body, signature)) {
+			console.error("Paystack webhook: invalid signature");
+			return NextResponse.json({error: "Invalid signature"}, {status: 401});
+		}
 
-    const secret = process.env.PAYSTACK_SECRET_KEY;
-    if (!secret) {
-      console.error("PAYSTACK_SECRET_KEY not configured");
-      return NextResponse.json(
-        { error: "Webhook not configured" },
-        { status: 500 }
-      );
-    }
+		const payload = JSON.parse(body) as {
+			event?: string;
+			data?: {
+				reference?: string;
+				metadata?: Record<string, unknown>;
+				amount?: number;
+				customer?: {metadata?: Record<string, unknown>};
+			};
+		};
 
-    const hash = crypto
-      .createHmac("sha512", secret)
-      .update(body)
-      .digest("hex");
+		const eventName = payload.event;
+		const eventData = payload.data ?? {};
 
-    if (hash !== signature) {
-      console.error("Invalid webhook signature");
-      return NextResponse.json(
-        { error: "Invalid signature" },
-        { status: 401 }
-      );
-    }
+		// ── Subscription lifecycle (metadata shape varies by Paystack product) ──
+		if (eventName === "subscription.create" || eventName === "subscription.renew") {
+			const meta =
+				eventData.customer?.metadata ?? eventData.metadata ?? {};
+			const userId = meta.userId as string | undefined;
+			const tier = meta.tier as string | undefined;
+			if (userId && (tier === "PRO" || tier === "COACH")) {
+				await prisma.user.update({
+					where: {id: userId},
+					data: {subscriptionTier: tier},
+				});
+			}
+			return NextResponse.json({received: true});
+		}
 
-    const event = JSON.parse(body);
+		if (eventName === "subscription.disable") {
+			const meta =
+				eventData.customer?.metadata ?? eventData.metadata ?? {};
+			const userId = meta.userId as string | undefined;
+			if (userId) {
+				await prisma.user.update({
+					where: {id: userId},
+					data: {subscriptionTier: "FREE"},
+				});
+			}
+			return NextResponse.json({received: true});
+		}
 
-    // Handle successful payment
-    if (event.event === "charge.success") {
-      const data = event.data;
-      const metadata = data.metadata || {};
-      const userId = metadata.userId;
-      const tier = metadata.tier;
+		if (eventName !== "charge.success") {
+			return NextResponse.json({received: true});
+		}
 
-      if (userId && (tier === "PRO" || tier === "COACH")) {
-        await prisma.user.update({
-          where: { id: userId },
-          data: { subscriptionTier: tier },
-        });
-      }
-    }
+		const reference =
+			typeof eventData.reference === "string" ? eventData.reference : undefined;
+		const metadata = (eventData.metadata ?? {}) as Record<string, unknown>;
+		const amountRaw = eventData.amount;
+		const paidMinor = Number(amountRaw);
 
-    // Handle subscription renewal
-    if (event.event === "subscription.create" || event.event === "subscription.renew") {
-      const data = event.data;
-      const metadata = data.metadata || {};
-      const userId = metadata.userId;
-      const tier = metadata.tier;
+		const userId = metadata.userId as string | undefined;
+		const type = metadata.type as string | undefined;
+		const bundleType = metadata.bundleType as string | undefined;
+		const tier = metadata.tier as string | undefined;
 
-      if (userId && (tier === "PRO" || tier === "COACH")) {
-        await prisma.user.update({
-          where: { id: userId },
-          data: { subscriptionTier: tier },
-        });
-      }
-    }
+		if (reference) {
+			const existingPayment = await prisma.paymentRecord.findUnique({
+				where: {paystackReference: reference},
+			});
+			if (existingPayment) {
+				return NextResponse.json({message: "Payment already processed"});
+			}
+		}
 
-    // Handle subscription cancellation
-    if (event.event === "subscription.disable") {
-      const data = event.data;
-      const metadata = data.metadata || {};
-      const userId = metadata.userId;
+		if (type === "ai_sessions" && userId && bundleType && reference) {
+			if (!(bundleType in AI_SESSION_PRICING)) {
+				console.warn("Paystack ai_sessions: invalid bundle", bundleType);
+				return NextResponse.json({message: "Ignored invalid AI bundle"});
+			}
+			const key = bundleType as keyof typeof AI_SESSION_PRICING;
+			const expectedMinor = Math.round(AI_SESSION_PRICING[key].price * 100);
+			if (!Number.isFinite(paidMinor) || paidMinor !== expectedMinor) {
+				console.error("Paystack ai_sessions: amount mismatch", {
+					paidMinor,
+					expectedMinor,
+					bundleType,
+				});
+				return NextResponse.json({message: "Amount mismatch — not awarding"});
+			}
 
-      if (userId) {
-        await prisma.user.update({
-          where: { id: userId },
-          data: { subscriptionTier: "FREE" },
-        });
-      }
-    }
+			const purchase = await purchaseAISessions(userId, key);
+			await prisma.paymentRecord.create({
+				data: {
+					userId,
+					paystackReference: reference,
+					amount: paidMinor / 100,
+					type: "ai_sessions",
+					metadata: {
+						bundleType,
+						quantity: purchase.quantity,
+						expiresAt: purchase.expiresAt.toISOString(),
+					},
+					status: "completed",
+				},
+			});
+			console.log(
+				`✅ AI sessions awarded: ${purchase.quantity} for user ${userId}`,
+			);
+			return NextResponse.json({message: "Webhook processed"});
+		}
 
-    return NextResponse.json({ received: true });
-  } catch (err: any) {
-    console.error("Webhook error:", err);
-    return NextResponse.json(
-      { error: `Webhook error: ${err.message}` },
-      { status: 500 }
-    );
-  }
+		if (type === "points" && userId && bundleType && reference) {
+			const bundle = getPointPurchaseBundle(bundleType);
+			if (!bundle) {
+				console.warn("Paystack points: unknown bundleType", bundleType);
+				return NextResponse.json({message: "Ignored unknown points bundle"});
+			}
+
+			const expectedMinor = Math.round(bundle.priceUsd * 100);
+			if (!Number.isFinite(paidMinor) || paidMinor !== expectedMinor) {
+				console.error("Paystack points: amount mismatch", {
+					paidMinor,
+					expectedMinor,
+					bundleType,
+				});
+				return NextResponse.json({message: "Amount mismatch — not awarding"});
+			}
+
+			const pointsToAward = bundle.points;
+			const result = await awardPoints(
+				userId,
+				pointsToAward,
+				"PURCHASE",
+				`Purchased ${bundle.id} bundle via Paystack`,
+			);
+
+			await prisma.paymentRecord.create({
+				data: {
+					userId,
+					paystackReference: reference,
+					amount: paidMinor / 100,
+					type: "points",
+					metadata: {
+						bundleType: bundle.id,
+						pointsAwarded: pointsToAward,
+						newBalance: result.newBalance,
+					},
+					status: "completed",
+				},
+			});
+			console.log(`✅ Points awarded: ${pointsToAward} for user ${userId}`);
+			return NextResponse.json({message: "Webhook processed"});
+		}
+
+		// Subscription / plan upgrade: `create-checkout` sends userId + tier (no `type`);
+		// explicit `type: "subscription"` is also supported.
+		if (
+			userId &&
+			(tier === "PRO" || tier === "COACH") &&
+			(!type || type === "subscription")
+		) {
+			await prisma.user.update({
+				where: {id: userId},
+				data: {subscriptionTier: tier},
+			});
+			if (reference) {
+				await prisma.paymentRecord.create({
+					data: {
+						userId,
+						paystackReference: reference,
+						amount: Number.isFinite(paidMinor) ? paidMinor / 100 : 0,
+						type: "subscription",
+						metadata: {tier},
+						status: "completed",
+					},
+				});
+			}
+			console.log(`✅ Subscription tier set to ${tier} for user ${userId}`);
+			return NextResponse.json({message: "Webhook processed"});
+		}
+
+		return NextResponse.json({received: true});
+	} catch (err: unknown) {
+		console.error("Paystack webhook error:", err);
+		const message = err instanceof Error ? err.message : "Webhook error";
+		return NextResponse.json({error: message}, {status: 500});
+	}
 }

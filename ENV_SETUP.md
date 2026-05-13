@@ -41,9 +41,8 @@ postgresql://[user]:[password]@[host]/[database]?sslmode=require
 
 ### 5. **Paystack Keys** (if using payments)
 
-- `PAYSTACK_PUBLIC_KEY`
-- `PAYSTACK_SECRET_KEY`
-- `PAYSTACK_WEBHOOK_SECRET`
+- `PAYSTACK_SECRET_KEY` — **also used to verify webhook signatures** (configure the webhook URL in Paystack to `/api/payments/webhook`)
+- `PAYSTACK_PUBLIC_KEY` / `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` (if you add a client-side Paystack script)
 
 ## Vercel Configuration Steps
 

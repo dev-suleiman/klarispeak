@@ -1,32 +1,19 @@
 "use client";
-import {useState} from "react";
+import {useMemo, useState} from "react";
 import {Coins, Check} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Card} from "@/components/ui/card";
 import {useToast} from "@/components/ui/toast";
-
-const POINT_BUNDLES = [
-	{id: "SMALL", points: 5, price: 0.5, label: "Small Bundle", popular: false},
-	{
-		id: "MEDIUM",
-		points: 15,
-		price: 1.0,
-		label: "Medium Bundle",
-		popular: false,
-	},
-	{id: "LARGE", points: 40, price: 2.0, label: "Large Bundle", popular: true},
-	{id: "XL", points: 100, price: 5.0, label: "XL Bundle", popular: false},
-];
+import {POINT_PURCHASE_BUNDLES} from "@/lib/points-shop-catalog";
+import {WELCOME_POINTS} from "@/lib/points-economy";
+import {liveSessionPointsCostRange} from "@/lib/utils";
 
 export function PointsShop() {
 	const {addToast} = useToast();
 	const [loading, setLoading] = useState<string | null>(null);
+	const costRange = useMemo(() => liveSessionPointsCostRange(), []);
 
-	async function handlePurchase(
-		bundleId: string,
-		price: number,
-		points: number,
-	) {
+	async function handlePurchase(bundleId: string) {
 		setLoading(bundleId);
 		try {
 			const res = await fetch("/api/payments/create-points", {
@@ -35,14 +22,13 @@ export function PointsShop() {
 				body: JSON.stringify({bundleType: bundleId}),
 			});
 
-			if (!res.ok)
-				throw new Error((await res.json()).error ?? "Purchase failed");
+			const payload = await res.json().catch(() => ({}));
+			if (!res.ok) {
+				throw new Error(typeof payload.error === "string" ? payload.error : "Purchase failed");
+			}
 
-			const data = await res.json();
-
-			// Redirect to checkout immediately
-			if (data.checkoutUrl) {
-				window.location.href = data.checkoutUrl;
+			if (payload.checkoutUrl) {
+				window.location.href = payload.checkoutUrl as string;
 			} else {
 				addToast({
 					type: "error",
@@ -50,8 +36,11 @@ export function PointsShop() {
 				});
 				setLoading(null);
 			}
-		} catch (err: any) {
-			addToast({type: "error", message: err.message});
+		} catch (err: unknown) {
+			addToast({
+				type: "error",
+				message: err instanceof Error ? err.message : "Purchase failed",
+			});
 			setLoading(null);
 		}
 	}
@@ -59,96 +48,86 @@ export function PointsShop() {
 	return (
 		<div className="space-y-6">
 			<div>
-				<h2 className="text-2xl font-bold mb-2">Get More Points</h2>
+				<h2 className="text-2xl font-bold mb-2">Get more points</h2>
 				<p className="text-muted-foreground">
-					Points let you create live practice sessions. Free members
-					start with 5 points each month.
+					On the <strong className="text-foreground">Free</strong> plan, points are charged when you{" "}
+					<strong className="text-foreground">host</strong> a live video session (not when you join as audience).
+					Pro hosts are not charged points to create a session. New accounts get{" "}
+					<strong className="text-foreground">{WELCOME_POINTS} welcome points</strong>; earn more by attending
+					and giving feedback, or buy a pack below (USD via Paystack).
 				</p>
 			</div>
 
-			<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-				{POINT_BUNDLES.map((bundle) => (
+			<div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+				{POINT_PURCHASE_BUNDLES.map((bundle) => (
 					<Card
 						key={bundle.id}
-						className={`relative p-6 flex flex-col ${bundle.popular ? "ring-2 ring-accent" : ""}`}
+						className={`relative flex flex-col p-6 ${bundle.popular ? "ring-2 ring-accent" : ""}`}
 					>
 						{bundle.popular && (
-							<div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-accent text-white px-3 py-1 rounded-full text-xs font-semibold">
-								Best Value
+							<div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white">
+								Best value
 							</div>
 						)}
 
 						<div className="flex-1">
-							<h3 className="font-bold text-lg mb-1">
-								{bundle.label}
-							</h3>
-							<p className="text-2xl font-bold mb-4">
-								${bundle.price.toFixed(2)}
-								<span className="text-xs text-muted-foreground font-normal">
-									/bundle
-								</span>
+							<h3 className="mb-1 text-lg font-bold">{bundle.label}</h3>
+							<p className="mb-4 text-2xl font-bold">
+								${bundle.priceUsd.toFixed(2)}
+								<span className="text-xs font-normal text-muted-foreground"> / pack</span>
 							</p>
 
-							<div className="flex items-baseline gap-1 mb-6">
-								<span className="text-lg font-bold">
-									{bundle.points}
-								</span>
-								<span className="text-xs text-muted-foreground">
-									points
-								</span>
+							<div className="mb-6 flex items-baseline gap-1">
+								<span className="text-lg font-bold">{bundle.points}</span>
+								<span className="text-xs text-muted-foreground">points</span>
 							</div>
 
-							<ul className="space-y-2 mb-6">
-								<li className="flex items-center gap-2 text-sm">
-									<Check className="w-4 h-4 text-accent" />
-									<span>{bundle.points} points</span>
+							<ul className="mb-6 space-y-2 text-sm">
+								<li className="flex items-center gap-2">
+									<Check className="size-4 shrink-0 text-accent" />
+									<span>{bundle.points} points credited after payment</span>
 								</li>
-								<li className="flex items-center gap-2 text-sm">
-									<Check className="w-4 h-4 text-accent" />
-									<span>Create sessions (2-5 pts each)</span>
+								<li className="flex items-center gap-2">
+									<Check className="size-4 shrink-0 text-accent" />
+									<span>
+										Hosts ~{costRange.min}–{costRange.max} pts per live session (length & audience size)
+									</span>
 								</li>
-								<li className="flex items-center gap-2 text-sm">
-									<Check className="w-4 h-4 text-accent" />
-									<span>Earn points for attendance</span>
+								<li className="flex items-center gap-2">
+									<Check className="size-4 shrink-0 text-accent" />
+									<span>Earn points from attendance &amp; feedback</span>
 								</li>
-								<li className="flex items-center gap-2 text-sm">
-									<Check className="w-4 h-4 text-accent" />
-									<span>No expiration</span>
+								<li className="flex items-center gap-2">
+									<Check className="size-4 shrink-0 text-accent" />
+									<span>Purchased points do not expire</span>
 								</li>
 							</ul>
 						</div>
 
 						<Button
-							onClick={() =>
-								handlePurchase(
-									bundle.id,
-									bundle.price,
-									bundle.points,
-								)
-							}
+							type="button"
+							onClick={() => handlePurchase(bundle.id)}
 							disabled={loading === bundle.id}
 							variant={bundle.popular ? "default" : "outline"}
 							className="w-full"
 						>
-							{loading === bundle.id
-								? "Processing..."
-								: "Buy Now"}
+							{loading === bundle.id ? "Processing…" : "Buy now"}
 						</Button>
 					</Card>
 				))}
 			</div>
 
-			<Card className="p-4 bg-green-500/10 border-green-500/20">
+			<Card className="border-green-500/20 bg-green-500/10 p-4">
 				<div className="flex gap-3">
-					<Coins className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+					<Coins className="mt-0.5 size-5 shrink-0 text-green-600" />
 					<div className="text-sm">
-						<p className="font-semibold text-green-900 mb-1">
-							Earn points by attending sessions
+						<p className="mb-1 font-semibold text-green-900 dark:text-green-100">
+							Earn without buying
 						</p>
-						<p className="text-green-800">
-							Attend live sessions and give good feedback to earn
-							points. Each month you get 5 free points just for
-							being a member.
+						<p className="text-green-800 dark:text-green-200/90">
+							Join others&apos; live sessions: you receive points for attendance when the host ends the session,
+							and more when you submit structured feedback. That stack is separate from your monthly AI coaching
+							allowance on Free.
 						</p>
 					</div>
 				</div>

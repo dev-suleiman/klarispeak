@@ -1,13 +1,15 @@
 "use client";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { ArrowLeft, Users, Clock, AlertCircle } from "lucide-react";
 import Link from "next/link";
+import { useToast } from "@/components/ui/toast";
 
 export default function SessionRoomPage({ params }: { params: { id: string } }) {
   const { data: authSession } = useSession();
   const router = useRouter();
+  const { addToast } = useToast();
   const [sessionData, setSessionData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [elapsed, setElapsed] = useState(0);
@@ -21,7 +23,12 @@ export default function SessionRoomPage({ params }: { params: { id: string } }) 
         if (!res.ok) throw new Error(data.error ?? "Session not found");
         setSessionData(data.data);
         if (data.data.status === "SCHEDULED" && authSession?.user?.id === data.data.presenterId) {
-          await fetch(`/api/sessions/${params.id}/start`, { method: "POST" });
+          const startRes = await fetch(`/api/sessions/${params.id}/start`, { method: "POST" });
+          if (startRes.ok) {
+            const refetch = await fetch(`/api/sessions/${params.id}`);
+            const refetchJson = await refetch.json();
+            if (refetch.ok) setSessionData(refetchJson.data);
+          }
         }
       } catch (err: any) {
         setError(err.message);
@@ -38,14 +45,29 @@ export default function SessionRoomPage({ params }: { params: { id: string } }) 
   }, []);
 
   const handleLeave = useCallback(async () => {
-    const isPresenter = authSession?.user?.id === sessionData?.presenterId;
-    try {
-      if (isPresenter) {
-        await fetch(`/api/sessions/${params.id}/end`, { method: "POST" });
+    const uid = authSession?.user?.id;
+    const isPresenter = Boolean(uid && sessionData?.presenterId && uid === sessionData.presenterId);
+    const status = sessionData?.status as string | undefined;
+
+    if (isPresenter && (status === "LIVE" || status === "SCHEDULED")) {
+      try {
+        const res = await fetch(`/api/sessions/${params.id}/end`, { method: "POST" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          addToast({
+            type: "error",
+            message: typeof data.error === "string" ? data.error : "Could not end session",
+          });
+          return;
+        }
+      } catch {
+        addToast({ type: "error", message: "Could not end session. Check your connection." });
+        return;
       }
-    } catch { /* best effort */ }
+    }
+
     router.push(`/sessions/${params.id}?ended=1`);
-  }, [authSession?.user?.id, sessionData?.presenterId, params.id, router]);
+  }, [authSession?.user?.id, sessionData?.presenterId, sessionData?.status, params.id, router, addToast]);
 
   const formatTime = (s: number) =>
     `${Math.floor(s / 60).toString().padStart(2, "0")}:${(s % 60).toString().padStart(2, "0")}`;
