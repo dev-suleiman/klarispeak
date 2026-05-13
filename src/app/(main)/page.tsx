@@ -137,14 +137,14 @@ export default async function LandingPage() {
 					<div className="flex flex-wrap justify-center gap-6 animate-float-up delay-400">
 						{[
 							{
-								n: `${(stats.sessions + 1240).toLocaleString()}+`,
-								label: "Sessions analyzed",
+								n: `${stats.sessions.toLocaleString()}+`,
+								label: "AI sessions created",
 							},
 							{
-								n: `${(stats.users + 892).toLocaleString()}+`,
-								label: "Speakers coached",
+								n: `${stats.users.toLocaleString()}+`,
+								label: "Active speakers",
 							},
-							{n: "5", label: "Free sessions/month"},
+							{n: "Unlimited", label: "For Pro members"},
 						].map((s) => (
 							<div
 								key={s.label}
