@@ -5,6 +5,42 @@ import { prisma } from "@/lib/db";
 import { ArrowLeft, Brain, Target, Zap, Clock, ArrowRight, RotateCcw } from "lucide-react";
 import { getLetterGrade, formatDate } from "@/lib/utils";
 
+function toNum(v: unknown, fallback = 0): number {
+	const n = typeof v === "number" ? v : Number(v);
+	return Number.isFinite(n) ? n : fallback;
+}
+
+function asStringArray(v: unknown): string[] {
+	return Array.isArray(v)
+		? v.map((x) => String(x).trim()).filter(Boolean)
+		: [];
+}
+
+function asFillers(v: unknown): Record<string, number> {
+	if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+	const out: Record<string, number> = {};
+	for (const [k, val] of Object.entries(v)) {
+		const n = typeof val === "number" ? val : Number(val);
+		if (Number.isFinite(n) && n > 0) out[k] = n;
+	}
+	return out;
+}
+
+function toPauseAnalysis(v: unknown): {
+	totalPauses: number;
+	avgPauseDuration: number;
+	longestPause: number;
+} {
+	const base = {totalPauses: 0, avgPauseDuration: 0, longestPause: 0};
+	if (!v || typeof v !== "object" || Array.isArray(v)) return base;
+	const o = v as Record<string, unknown>;
+	return {
+		totalPauses: toNum(o.totalPauses, 0),
+		avgPauseDuration: toNum(o.avgPauseDuration, 0),
+		longestPause: toNum(o.longestPause, 0),
+	};
+}
+
 function ScoreRing({ score, size = 80 }: { score: number; size?: number }) {
   const r = (size / 2) - 6;
   const circ = 2 * Math.PI * r;
@@ -72,12 +108,20 @@ export default async function AIReportPage({ params }: { params: { id: string } 
   const isCompact =
     (r as { reportTier?: string }).reportTier === "COMPACT";
 
-  const grade = getLetterGrade(r.overallScore);
-  const fillerBreakdown = r.fillerWordBreakdown as Record<string, number>;
-  const improvements = r.improvements as string[];
-  const pauseAnalysis = r.pauseAnalysis as { totalPauses?: number; avgPauseDuration?: number; longestPause?: number };
+  const overallScore = toNum(r.overallScore);
+  const paceScore = toNum(r.paceScore);
+  const clarityScore = toNum(r.clarityScore);
+  const confidenceScore = toNum(r.confidenceScore);
+  const engagementScore = toNum(r.engagementScore);
+  const avgWpm = toNum(r.avgWpm);
+  const fillerWordCount = Math.round(toNum(r.fillerWordCount));
 
-  const gradeColor = r.overallScore >= 80 ? "#e5ff00" : r.overallScore >= 60 ? "#ff6b35" : "#ef4444";
+  const grade = getLetterGrade(overallScore);
+  const fillerBreakdown = asFillers(r.fillerWordBreakdown);
+  const improvements = asStringArray(r.improvements);
+  const pauseAnalysis = toPauseAnalysis(r.pauseAnalysis);
+
+  const gradeColor = overallScore >= 80 ? "#e5ff00" : overallScore >= 60 ? "#ff6b35" : "#ef4444";
 
   return (
     <div className="min-h-screen px-5 py-12 pb-28 md:pb-12" style={{ color: "#fafafa" }}>
@@ -115,24 +159,24 @@ export default async function AIReportPage({ params }: { params: { id: string } 
             style={{ background: `radial-gradient(ellipse at 20% 50%, ${gradeColor}08 0%, transparent 60%)` }} />
           <div className="relative flex flex-col sm:flex-row items-start sm:items-center gap-6">
             <div className="flex items-center gap-5">
-              <ScoreRing score={r.overallScore} size={90} />
+              <ScoreRing score={overallScore} size={90} />
               <div>
                 <div className="flex items-center gap-3 mb-1">
                   <span className="font-display font-800 text-6xl" style={{ color: gradeColor }}>{grade}</span>
                   <div>
                     <p className="font-display font-700 text-xl text-white">Overall Score</p>
-                    <p className="text-sm" style={{ color: "rgba(255,255,255,0.35)" }}>{r.overallScore.toFixed(1)}/100</p>
+                    <p className="text-sm" style={{ color: "rgba(255,255,255,0.35)" }}>{overallScore.toFixed(1)}/100</p>
                   </div>
                 </div>
               </div>
             </div>
             <div className="sm:ml-auto grid grid-cols-2 gap-3 text-center">
               <div className="px-4 py-3 rounded-xl" style={{ background: "rgba(255,255,255,0.04)" }}>
-                <p className="font-display font-700 text-xl text-white">{r.avgWpm.toFixed(0)}</p>
+                <p className="font-display font-700 text-xl text-white">{avgWpm.toFixed(0)}</p>
                 <p className="text-xs" style={{ color: "rgba(255,255,255,0.35)" }}>WPM</p>
               </div>
               <div className="px-4 py-3 rounded-xl" style={{ background: "rgba(255,255,255,0.04)" }}>
-                <p className="font-display font-700 text-xl text-white">{r.fillerWordCount}</p>
+                <p className="font-display font-700 text-xl text-white">{fillerWordCount}</p>
                 <p className="text-xs" style={{ color: "rgba(255,255,255,0.35)" }}>Fillers</p>
               </div>
             </div>
@@ -148,10 +192,10 @@ export default async function AIReportPage({ params }: { params: { id: string } 
         <div className="rounded-2xl p-7 mb-5" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
           <h2 className="font-display font-700 text-xl text-white mb-6">Dimension Scores</h2>
           <div className="space-y-5">
-            <DimBar label="Pace" score={r.paceScore} />
-            <DimBar label="Clarity" score={r.clarityScore} />
-            <DimBar label="Confidence" score={r.confidenceScore} />
-            <DimBar label="Engagement" score={r.engagementScore} />
+            <DimBar label="Pace" score={paceScore} />
+            <DimBar label="Clarity" score={clarityScore} />
+            <DimBar label="Confidence" score={confidenceScore} />
+            <DimBar label="Engagement" score={engagementScore} />
           </div>
         </div>
 
@@ -189,7 +233,7 @@ export default async function AIReportPage({ params }: { params: { id: string } 
         </div>
 
         {/* Filler words */}
-        {r.fillerWordCount > 0 && (
+        {fillerWordCount > 0 && (
           <div className="rounded-2xl p-7 mb-5" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
             <div className="flex items-center gap-2 mb-4">
               <Zap className="w-5 h-5" style={{ color: "#ff6b35" }} />
@@ -205,13 +249,13 @@ export default async function AIReportPage({ params }: { params: { id: string } 
               ))}
             </div>
             <p className="text-xs" style={{ color: "rgba(255,255,255,0.3)" }}>
-              {r.fillerWordCount < 5 ? "Solid control. A handful of fillers is totally normal." : "Replace filler words with a confident 1-2 second pause instead."}
+              {fillerWordCount < 5 ? "Solid control. A handful of fillers is totally normal." : "Replace filler words with a confident 1-2 second pause instead."}
             </p>
           </div>
         )}
 
         {/* Pause analysis */}
-        {(pauseAnalysis?.totalPauses ?? 0) > 0 && !isCompact ? (
+        {pauseAnalysis.totalPauses > 0 && !isCompact ? (
           <div className="rounded-2xl p-7 mb-5" style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
             <div className="flex items-center gap-2 mb-4">
               <Clock className="w-5 h-5" style={{ color: "#60a5fa" }} />
@@ -220,8 +264,8 @@ export default async function AIReportPage({ params }: { params: { id: string } 
             <div className="grid grid-cols-3 gap-3 text-center">
               {[
                 { v: pauseAnalysis.totalPauses, l: "Pauses" },
-                { v: `${pauseAnalysis.avgPauseDuration?.toFixed(1)}s`, l: "Avg length" },
-                { v: `${pauseAnalysis.longestPause?.toFixed(1)}s`, l: "Longest" },
+                { v: `${pauseAnalysis.avgPauseDuration.toFixed(1)}s`, l: "Avg length" },
+                { v: `${pauseAnalysis.longestPause.toFixed(1)}s`, l: "Longest" },
               ].map(m => (
                 <div key={m.l} className="py-3 rounded-xl" style={{ background: "rgba(255,255,255,0.03)" }}>
                   <p className="font-display font-700 text-xl text-white">{m.v}</p>
@@ -234,17 +278,23 @@ export default async function AIReportPage({ params }: { params: { id: string } 
 
         {/* Actions */}
         <div className="flex gap-3 pt-2">
-          <Link href="/ai-practice" className="flex-1">
-            <button className="w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2"
-              style={{ background: "rgba(255,255,255,0.05)", color: "rgba(255,255,255,0.7)", border: "1px solid rgba(255,255,255,0.08)" }}>
-              <RotateCcw className="w-4 h-4" /> Practice Again
-            </button>
+          <Link
+            href="/ai-practice"
+            className="flex-1 inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold transition-colors"
+            style={{
+              background: "rgba(255,255,255,0.05)",
+              color: "rgba(255,255,255,0.7)",
+              border: "1px solid rgba(255,255,255,0.08)",
+            }}
+          >
+            <RotateCcw className="w-4 h-4" /> Practice Again
           </Link>
-          <Link href="/dashboard" className="flex-1">
-            <button className="w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2"
-              style={{ background: "#e5ff00", color: "#09090b" }}>
-              Dashboard <ArrowRight className="w-4 h-4" />
-            </button>
+          <Link
+            href="/dashboard"
+            className="flex-1 inline-flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold transition-opacity hover:opacity-90"
+            style={{ background: "#e5ff00", color: "#09090b" }}
+          >
+            Dashboard <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
       </div>

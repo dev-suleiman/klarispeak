@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { auth } from "@/lib/auth";
+import { randomPracticeTopic } from "@/data/practice-topic-pool";
 
 /**
  * Default: Gemini 2.0 Flash — generous free tier on Google AI Studio.
@@ -14,12 +15,13 @@ export async function POST() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  // No key: still return a usable topic so the client does not error or 503.
   if (!apiKey) {
-    return NextResponse.json(
-      { error: "GEMINI_API_KEY is not set. Add a Google AI Studio key to enable Surprise me." },
-      { status: 503 },
-    );
+    return NextResponse.json({
+      topic: randomPracticeTopic(),
+      source: "local_pool" as const,
+    });
   }
 
   const modelId = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
@@ -45,19 +47,23 @@ Rules:
     const topic = stripped.slice(0, 120);
 
     if (topic.length < 6) {
-      return NextResponse.json(
-        { error: "Model returned an unusable topic. Try again." },
-        { status: 502 },
-      );
+      return NextResponse.json({
+        topic: randomPracticeTopic(),
+        source: "local_pool" as const,
+        note: "Model returned an unusable topic; using a built-in topic.",
+      });
     }
 
     return NextResponse.json({ topic });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Gemini request failed";
     console.error("suggest-topic:", message);
-    return NextResponse.json(
-      { error: message.includes("404") ? `Model "${modelId}" not found. Set GEMINI_MODEL to a model your key supports (e.g. gemini-1.5-flash).` : message },
-      { status: 502 },
-    );
+    return NextResponse.json({
+      topic: randomPracticeTopic(),
+      source: "local_pool" as const,
+      note: message.includes("404")
+        ? `Model "${modelId}" not found; set GEMINI_MODEL. Using a built-in topic.`
+        : "Using a built-in topic after AI suggestion failed.",
+    });
   }
 }

@@ -136,14 +136,33 @@ export async function POST(req: NextRequest) {
 		console.error("AI session error:", err);
 		const message =
 			err instanceof Error ? err.message : "Unknown error";
+		const missingAnthropicKey = message.includes("ANTHROPIC_API_KEY");
+		const lower = message.toLowerCase();
+		const upstreamDetail =
+			missingAnthropicKey ||
+			lower.includes("not_found") ||
+			lower.includes("model:") ||
+			lower.includes("invalid_request") ||
+			lower.includes("permission_denied") ||
+			lower.includes("authentication") ||
+			lower.includes("billing") ||
+			lower.includes("credit") ||
+			lower.includes("rate limit") ||
+			lower.includes("429") ||
+			lower.includes("403") ||
+			lower.includes("401");
+		const safeDetail =
+			upstreamDetail || process.env.NODE_ENV === "development"
+				? message.slice(0, 400)
+				: undefined;
 		return NextResponse.json(
 			{
-				error: "Failed to generate coaching report",
-				// Helps debug prod issues without exposing stack traces
-				detail:
-					process.env.NODE_ENV === "development" ? message : undefined,
+				error: missingAnthropicKey
+					? "Coaching service is not configured"
+					: "Failed to generate coaching report",
+				detail: safeDetail,
 			},
-			{status: 500},
+			{status: missingAnthropicKey ? 503 : 500},
 		);
 	}
 }

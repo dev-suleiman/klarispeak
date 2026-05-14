@@ -1,10 +1,17 @@
 import Anthropic from "@anthropic-ai/sdk";
 import {countFillerWords, calculateWPM} from "@/lib/utils";
 
-const client = new Anthropic({apiKey: process.env.ANTHROPIC_API_KEY});
+/** Defaults use widely available snapshot IDs; override via env if your workspace pins newer models. */
+const MODEL_FULL =
+	process.env.ANTHROPIC_MODEL_FULL?.trim() || "claude-3-5-sonnet-20241022";
+const MODEL_COMPACT =
+	process.env.ANTHROPIC_MODEL_COMPACT?.trim() || "claude-3-5-haiku-20241022";
 
-const MODEL_FULL = "claude-sonnet-4-20250514";
-const MODEL_COMPACT = "claude-3-5-haiku-20241022";
+function getAnthropicClient(): Anthropic {
+	const key = process.env.ANTHROPIC_API_KEY?.trim();
+	if (!key) throw new Error("ANTHROPIC_API_KEY is not set");
+	return new Anthropic({apiKey: key});
+}
 
 // Deepgram for real pause analysis (Pro / full tier only)
 async function analyzePausesFromAudio(audioUrl: string): Promise<{
@@ -214,6 +221,11 @@ export async function generateCoachingReport(
 		historicalAvgScore?: number;
 	},
 ): Promise<CoachingReport> {
+	if (!process.env.ANTHROPIC_API_KEY?.trim()) {
+		throw new Error(
+			"ANTHROPIC_API_KEY is not set. Add your Anthropic API key to the server environment to generate reports.",
+		);
+	}
 	const {kind, audioUrl, historicalAvgScore} = opts;
 	const {total: fillerWordCount, breakdown: fillerWordBreakdown} =
 		countFillerWords(transcript);
@@ -256,7 +268,7 @@ Respond ONLY with JSON (no markdown) in this exact shape:
 }
 Exactly two items in improvements.`;
 
-		const response = await client.messages.create({
+		const response = await getAnthropicClient().messages.create({
 			model: MODEL_COMPACT,
 			max_tokens: 900,
 			messages: [{role: "user", content: prompt}],
@@ -319,7 +331,7 @@ Analyze this and respond ONLY with a JSON object (no markdown, no explanation) w
   ]
 }`;
 
-	const response = await client.messages.create({
+	const response = await getAnthropicClient().messages.create({
 		model: MODEL_FULL,
 		max_tokens: 1500,
 		messages: [{role: "user", content: prompt}],
@@ -380,15 +392,18 @@ What to improve: "${whatToImprove}"
 Respond ONLY with a JSON object: {"score": <number between 0 and 1>}`;
 
 	try {
-		const response = await client.messages.create({
+		const response = await getAnthropicClient().messages.create({
 			model: MODEL_FULL,
 			max_tokens: 50,
 			messages: [{role: "user", content: prompt}],
 		});
 
-		const text =
-			response.content[0].type === "text" ? response.content[0].text : "{}";
-		const parsed = JSON.parse(text.replace(/```json|```/g, "").trim());
+		const text = anthropicTextContent(
+			response.content as {type: string; text?: string}[],
+		);
+		const parsed = JSON.parse(
+			text.replace(/```json|```/g, "").trim() || "{}",
+		) as {score?: number};
 		return Math.max(0, Math.min(1, parsed.score || 0.5));
 	} catch {
 		return 0.5;
