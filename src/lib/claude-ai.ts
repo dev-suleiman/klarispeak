@@ -112,6 +112,95 @@ export interface CoachingReport {
 
 export type CoachingReportKind = "compact" | "full";
 
+/** Pull assistant text; models may return multiple text blocks. */
+function anthropicTextContent(
+	content: {type: string; text?: string}[],
+): string {
+	return content
+		.filter(
+			(b): b is {type: "text"; text: string} =>
+				b.type === "text" && typeof b.text === "string",
+		)
+		.map((b) => b.text)
+		.join("\n");
+}
+
+/**
+ * Models often wrap JSON in fences or prepend a sentence; JSON.parse on the raw
+ * string then fails and the API returns 500. Scan for the outermost object with
+ * string-aware brace matching.
+ */
+function extractFirstJsonObject(raw: string): string {
+	const stripped = raw
+		.replace(/```(?:json)?/gi, "")
+		.replace(/```/g, "")
+		.trim();
+	const start = stripped.indexOf("{");
+	if (start === -1)
+		throw new Error("No JSON object found in model response");
+	let depth = 0;
+	let inString = false;
+	let escape = false;
+	for (let i = start; i < stripped.length; i++) {
+		const ch = stripped[i];
+		if (inString) {
+			if (escape) {
+				escape = false;
+				continue;
+			}
+			if (ch === "\\") {
+				escape = true;
+				continue;
+			}
+			if (ch === '"') {
+				inString = false;
+				continue;
+			}
+			continue;
+		}
+		if (ch === '"') {
+			inString = true;
+			continue;
+		}
+		if (ch === "{") depth++;
+		else if (ch === "}") {
+			depth--;
+			if (depth === 0) return stripped.slice(start, i + 1);
+		}
+	}
+	throw new Error("Unbalanced JSON object in model response");
+}
+
+function parseCoachingJsonPayload(raw: string): Record<string, unknown> {
+	const trimmed = raw.trim();
+	try {
+		const v = JSON.parse(trimmed) as unknown;
+		if (v && typeof v === "object" && !Array.isArray(v))
+			return v as Record<string, unknown>;
+	} catch {
+		/* try extraction */
+	}
+	const extracted = extractFirstJsonObject(raw);
+	return JSON.parse(extracted) as Record<string, unknown>;
+}
+
+function coerceScore(value: unknown, fallback: number): number {
+	const n = typeof value === "number" ? value : Number(value);
+	if (!Number.isFinite(n)) return fallback;
+	return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+function normalizeImprovements(
+	value: unknown,
+	maxItems: number,
+): string[] {
+	if (!Array.isArray(value)) return [];
+	return value
+		.map((x) => String(x).trim())
+		.filter(Boolean)
+		.slice(0, maxItems);
+}
+
 /**
  * @param kind `compact` = Free tier (Haiku, transcript-only pauses). `full` = Pro/Coach (Sonnet + optional audio pauses).
  */
@@ -173,19 +262,26 @@ Exactly two items in improvements.`;
 			messages: [{role: "user", content: prompt}],
 		});
 
-		const text =
-			response.content[0].type === "text" ? response.content[0].text : "";
-		const cleaned = text.replace(/```json|```/g, "").trim();
-		const parsed = JSON.parse(cleaned) as Omit<
-			CoachingReport,
-			"avgWpm" | "fillerWordCount" | "fillerWordBreakdown" | "pauseAnalysis"
-		>;
+		const text = anthropicTextContent(
+			response.content as {type: string; text?: string}[],
+		);
+		const parsed = parseCoachingJsonPayload(text);
 
+		const improvements = normalizeImprovements(parsed.improvements, 2);
 		return {
-			...parsed,
-			improvements: Array.isArray(parsed.improvements)
-				? parsed.improvements.slice(0, 2).map(String)
-				: [],
+			overallScore: coerceScore(parsed.overallScore, 72),
+			paceScore: coerceScore(parsed.paceScore, 70),
+			clarityScore: coerceScore(parsed.clarityScore, 72),
+			confidenceScore: coerceScore(parsed.confidenceScore, 70),
+			engagementScore: coerceScore(parsed.engagementScore, 70),
+			coachNote: String(parsed.coachNote ?? "").trim() || "Good effort — keep practicing with specific examples and a clear takeaway.",
+			improvements:
+				improvements.length > 0
+					? improvements
+					: [
+							"Open with one sentence that states why this topic matters to the listener.",
+							"End with a single clear takeaway or call to action.",
+						],
 			avgWpm,
 			fillerWordCount,
 			fillerWordBreakdown,
@@ -229,19 +325,29 @@ Analyze this and respond ONLY with a JSON object (no markdown, no explanation) w
 		messages: [{role: "user", content: prompt}],
 	});
 
-	const text =
-		response.content[0].type === "text" ? response.content[0].text : "";
-	const cleaned = text.replace(/```json|```/g, "").trim();
-	const parsed = JSON.parse(cleaned) as Omit<
-		CoachingReport,
-		"avgWpm" | "fillerWordCount" | "fillerWordBreakdown" | "pauseAnalysis"
-	>;
+	const text = anthropicTextContent(
+		response.content as {type: string; text?: string}[],
+	);
+	const parsed = parseCoachingJsonPayload(text);
 
+	const improvements = normalizeImprovements(parsed.improvements, 5);
 	return {
-		...parsed,
-		improvements: Array.isArray(parsed.improvements)
-			? parsed.improvements.slice(0, 5).map(String)
-			: [],
+		overallScore: coerceScore(parsed.overallScore, 72),
+		paceScore: coerceScore(parsed.paceScore, 70),
+		clarityScore: coerceScore(parsed.clarityScore, 72),
+		confidenceScore: coerceScore(parsed.confidenceScore, 70),
+		engagementScore: coerceScore(parsed.engagementScore, 70),
+		coachNote:
+			String(parsed.coachNote ?? "").trim() ||
+			"Solid practice session — review the transcript for one strength and two concrete improvements to rehearse next time.",
+		improvements:
+			improvements.length > 0
+				? improvements
+				: [
+						"Tie each main point to a concrete example from the transcript.",
+						"Vary sentence length to emphasize your most important idea.",
+						"Practice one smooth transition between your two strongest sections.",
+					],
 		avgWpm,
 		fillerWordCount,
 		fillerWordBreakdown,

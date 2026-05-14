@@ -547,6 +547,47 @@ function countFillers(text: string): Record<string, number> {
 	return counts;
 }
 
+/** WebKit on iPhone/iPad mishandles `continuous`; single-phrase + onend restart is the usual workaround. */
+function isAppleTouchDevice(): boolean {
+	if (typeof navigator === "undefined") return false;
+	return (
+		/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+		(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+	);
+}
+
+/** DOM typings omit some Web Speech types; keep minimal shapes for callbacks. */
+type SpeechRecResultEvent = {
+	resultIndex: number;
+	results: {
+		readonly length: number;
+		[i: number]: {readonly isFinal: boolean; readonly 0: {readonly transcript: string}};
+	};
+};
+
+type SpeechRecErrorEvent = {readonly error: string};
+
+type SpeechRecognitionCtor = new () => {
+	continuous: boolean;
+	interimResults: boolean;
+	lang: string;
+	maxAlternatives: number;
+	start(): void;
+	stop(): void;
+	onresult: ((ev: SpeechRecResultEvent) => void) | null;
+	onerror: ((ev: SpeechRecErrorEvent) => void) | null;
+	onend: (() => void) | null;
+};
+
+function getSpeechRecognitionConstructor(): SpeechRecognitionCtor | null {
+	if (typeof window === "undefined") return null;
+	const w = window as unknown as {
+		webkitSpeechRecognition?: SpeechRecognitionCtor;
+		SpeechRecognition?: SpeechRecognitionCtor;
+	};
+	return w.webkitSpeechRecognition ?? w.SpeechRecognition ?? null;
+}
+
 type Phase = "hub" | "setup" | "recording" | "processing";
 type Mode = "audio" | "video";
 
@@ -713,7 +754,10 @@ export default function AIPracticePage() {
 	const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 	const startTimeRef = useRef(0);
 	const elapsedRef = useRef(0);
-	const recognitionRef = useRef<any>(null);
+	const recognitionRef = useRef<InstanceType<SpeechRecognitionCtor> | null>(
+		null,
+	);
+	const recordingActiveRef = useRef(false);
 	const videoRef = useRef<HTMLVideoElement>(null);
 	const streamRef = useRef<MediaStream | null>(null);
 	const audioCtxRef = useRef<AudioContext | null>(null);
@@ -756,6 +800,7 @@ export default function AIPracticePage() {
 	}, [elapsed]);
 
 	const cleanupAll = useCallback(() => {
+		recordingActiveRef.current = false;
 		if (timerRef.current) {
 			clearInterval(timerRef.current);
 			timerRef.current = null;
@@ -816,13 +861,12 @@ export default function AIPracticePage() {
 		fillersRef.current = {};
 		wpmRef.current = 0;
 
-		const SpeechRecognition =
-			(window as any).webkitSpeechRecognition ||
-			(window as any).SpeechRecognition;
-		if (!SpeechRecognition) {
+		const SpeechRecognitionCtor = getSpeechRecognitionConstructor();
+		if (!SpeechRecognitionCtor) {
 			addToast({
 				type: "error",
-				message: "Speech recognition needs Chrome or Edge.",
+				message:
+					"Live transcript needs speech recognition in your browser. Use Chrome or Edge on desktop or Android. iPhone/iPad browsers do not support this web API yet.",
 			});
 			return;
 		}
@@ -843,6 +887,7 @@ export default function AIPracticePage() {
 			streamRef.current = stream;
 			const ctx = new AudioContext();
 			audioCtxRef.current = ctx;
+			if (ctx.state === "suspended") await ctx.resume();
 			const src = ctx.createMediaStreamSource(stream);
 			const node = ctx.createAnalyser();
 			node.fftSize = 2048;
@@ -857,13 +902,40 @@ export default function AIPracticePage() {
 			return;
 		}
 
-		const rec = new SpeechRecognition();
-		rec.continuous = true;
+		const rec = new SpeechRecognitionCtor();
+		// Android Chrome often ends the session after a pause; onend + restart keeps transcript flowing.
+		// Apple touch WebKit is unreliable with continuous=true; phrase-at-a-time + restart matches WebKit behavior.
+		rec.continuous = !isAppleTouchDevice();
 		rec.interimResults = true;
 		rec.lang = "en-US";
 		rec.maxAlternatives = 1;
 
-		rec.onresult = (e: any) => {
+		const scheduleRecognitionRestart = () => {
+			const delayMs = isAppleTouchDevice() ? 120 : 60;
+			window.setTimeout(() => {
+				if (!recordingActiveRef.current) return;
+				const current = recognitionRef.current;
+				if (!current) return;
+				try {
+					current.start();
+				} catch {
+					window.setTimeout(() => {
+						if (!recordingActiveRef.current) return;
+						try {
+							recognitionRef.current?.start();
+						} catch {
+							/* already running or shutting down */
+						}
+					}, 150);
+				}
+			}, delayMs);
+		};
+
+		rec.onend = () => {
+			scheduleRecognitionRestart();
+		};
+
+		rec.onresult = (e: SpeechRecResultEvent) => {
 			let interim = "";
 			for (let i = e.resultIndex; i < e.results.length; i++) {
 				const t = e.results[i][0].transcript;
@@ -887,19 +959,28 @@ export default function AIPracticePage() {
 			setDisplayWpm(wpm);
 		};
 
-		rec.onerror = (e: any) => {
+		rec.onerror = (e: SpeechRecErrorEvent) => {
+			if (
+				e.error === "not-allowed" ||
+				e.error === "service-not-allowed" ||
+				e.error === "audio-capture"
+			) {
+				recordingActiveRef.current = false;
+			}
 			if (e.error !== "aborted" && e.error !== "no-speech")
 				addToast({type: "error", message: `Speech error: ${e.error}`});
 		};
 
-		rec.start();
 		recognitionRef.current = rec;
+		recordingActiveRef.current = true;
+		rec.start();
 		startTimeRef.current = Date.now();
 		timerRef.current = setInterval(() => setElapsed((s) => s + 1), 1000);
 		setPhase("recording");
 	}
 
 	const stopAndAnalyze = useCallback(async () => {
+		recordingActiveRef.current = false;
 		if (timerRef.current) {
 			clearInterval(timerRef.current);
 			timerRef.current = null;
@@ -926,10 +1007,21 @@ export default function AIPracticePage() {
 				? Math.round((words.length / durationSecs) * 60)
 				: wpmRef.current;
 
-		if (words.length < 10 && durationSecs < 20) {
+		if (durationSecs < 30) {
 			addToast({
 				type: "error",
-				message: "Too short — speak for at least 30 seconds.",
+				message:
+					"Session must be at least 30 seconds to generate a coaching report.",
+			});
+			setPhase("setup");
+			return;
+		}
+
+		if (words.length < 10) {
+			addToast({
+				type: "error",
+				message:
+					"Not enough spoken content yet — aim for at least ~10 words before stopping.",
 			});
 			setPhase("setup");
 			return;

@@ -26,8 +26,8 @@ const schema = z.object({
 	durationSecs: z.number().int().min(30).max(DURATION_SECS_MAX),
 	transcriptRaw: z.string().min(10).max(TRANSCRIPT_RAW_MAX),
 	audioUrl: z.string().url().optional(),
-	wordCount: z.number().int().min(1).optional(),
-	avgWpm: z.number().min(1).optional(),
+	wordCount: z.number().int().min(0).optional(),
+	avgWpm: z.number().min(0).optional(),
 	fillerWords: z.record(z.number()).optional(),
 	pauseCount: z.number().int().min(0).optional(),
 });
@@ -134,8 +134,15 @@ export async function POST(req: NextRequest) {
 				{status: 400},
 			);
 		console.error("AI session error:", err);
+		const message =
+			err instanceof Error ? err.message : "Unknown error";
 		return NextResponse.json(
-			{error: "Failed to generate coaching report"},
+			{
+				error: "Failed to generate coaching report",
+				// Helps debug prod issues without exposing stack traces
+				detail:
+					process.env.NODE_ENV === "development" ? message : undefined,
+			},
 			{status: 500},
 		);
 	}
