@@ -17,7 +17,7 @@ const LIBRARY_TEASERS = [
 	{
 		title: "Open with clarity",
 		href: "/register",
-		desc: "Learn how strong openings set expectations — then practice yours in the AI studio.",
+		desc: "Learn how strong openings set expectations — then practice yours in the studio.",
 	},
 	{
 		title: "Cut filler, keep warmth",
@@ -55,7 +55,7 @@ export function LandingValueSections() {
 						style={{color: "rgba(255,255,255,0.45)"}}
 					>
 						KlariSpeak pairs{" "}
-						<span className="text-white/90">AI coaching reports</span>{" "}
+						<span className="text-white/90">Written coaching reports</span>{" "}
 						with optional{" "}
 						<span className="text-white/90">
 							live audience sessions
@@ -100,7 +100,7 @@ export function LandingValueSections() {
 							From hesitant to head-turning.
 						</h2>
 						<p style={{color: "rgba(255,255,255,0.45)"}}>
-							The AI coach flags filler, pacing, and structure — then
+							The coach flags filler, pacing, and structure — then
 							rewrites how you could say the same idea with more
 							confidence.
 						</p>
@@ -176,7 +176,7 @@ export function LandingValueSections() {
 								className="text-base max-w-xl"
 								style={{color: "rgba(255,255,255,0.45)"}}
 							>
-								Use suggested scenarios in the AI studio or bring
+								Use suggested scenarios in the studio or bring
 								your own deck, interview loop, or toast. Same
 								coaching pipeline every time.
 							</p>
@@ -237,7 +237,7 @@ export function LandingValueSections() {
 							},
 							{
 								title: "Live rooms",
-								body: "Optional audience practice: host or join real sessions when you want human reactions, not only AI.",
+								body: "Optional audience practice: host or join real sessions when you want human reactions, not only automated feedback.",
 							},
 						].map((t) => (
 							<div

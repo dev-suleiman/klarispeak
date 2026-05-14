@@ -66,7 +66,7 @@ export default async function LandingPage() {
 							className="text-xs font-semibold tracking-widest uppercase"
 							style={{color: "rgba(255,255,255,0.7)"}}
 						>
-							AI-Powered Presentation Coach
+							Smart presentation coach
 						</span>
 					</div>
 
@@ -130,7 +130,7 @@ export default async function LandingPage() {
 						{[
 							{
 								title: "Live audience rooms",
-								body: "Host or join real people for structured feedback—not only solo AI.",
+								body: "Host or join real people for structured feedback—not only solo practice.",
 							},
 							{
 								title: "Transcript-first coaching",
@@ -232,7 +232,7 @@ export default async function LandingPage() {
 								n: "03",
 								icon: Brain,
 								color: "#a78bfa",
-								title: "Get coached by AI",
+								title: "Get coached from your take",
 								desc: "Receive a detailed coaching report in under 60 seconds with scores, specific examples from your transcript, and 3 actionable improvements.",
 							},
 						].map((step, i) => (
@@ -306,7 +306,7 @@ export default async function LandingPage() {
 								className="text-base leading-relaxed mb-8"
 								style={{color: "rgba(255,255,255,0.5)"}}
 							>
-								The AI studio goes full screen. Live metrics
+								The studio goes full screen. Live metrics
 								float over your recording. You see your WPM
 								ticking in real time, filler words flagged as
 								you say them, and a running transcript below.
@@ -580,7 +580,7 @@ export default async function LandingPage() {
 									`${PRO_AI_MONTHLY_SOFT_CAP} completed runs / 30 days (fair use) + full reports`,
 									"Studio history, compare takes, export report",
 									`Hosted live: up to ${PRO_LIVE_HOST_SESSIONS_CAP} new rooms / 30 days (10–15 min) · up to 8 audience seats`,
-									"Points-free hosting on Pro; Shop for extra AI volume",
+									"Points-free hosting on Pro; Shop for extra report runs",
 									"Priority-style throughput on coaching generation",
 								],
 								cta: "Get Pro",
@@ -827,7 +827,7 @@ export default async function LandingPage() {
 						className="text-xs"
 						style={{color: "rgba(255,255,255,0.25)"}}
 					>
-						© 2026 KlariSpeak. AI-powered presentation coaching.
+						© 2026 KlariSpeak. Practice-first presentation coaching.
 					</p>
 					<div
 						className="flex gap-5 text-xs"

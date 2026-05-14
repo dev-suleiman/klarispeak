@@ -122,7 +122,7 @@ export default async function DashboardPage() {
 				<div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
 					{[
 						{
-							label: "AI Sessions",
+							label: "Studio runs",
 							value: aiSessions.length,
 							icon: Brain,
 							color: "#e5ff00",
@@ -138,8 +138,8 @@ export default async function DashboardPage() {
 						{
 							label:
 								user.subscriptionTier === "FREE"
-									? "Free AI left"
-									: "AI (30d)",
+									? "Free runs left"
+									: "Runs (30d)",
 							value: aiUsageDisplay,
 							icon: Zap,
 							color: "#a78bfa",
@@ -176,14 +176,14 @@ export default async function DashboardPage() {
 				</div>
 
 				<div className="grid lg:grid-cols-3 gap-5">
-					{/* AI sessions history */}
+					{/* Practice history */}
 					<div
 						className="lg:col-span-2 rounded-2xl p-6"
 						style={cardStyle}
 					>
 						<div className="flex items-center justify-between mb-5">
 							<h2 className="font-display font-700 text-xl text-white">
-								AI Coaching History
+								Practice history
 							</h2>
 							<Link
 								href="/ai-practice"
@@ -203,8 +203,7 @@ export default async function DashboardPage() {
 									className="text-sm mb-4"
 									style={{color: "rgba(255,255,255,0.3)"}}
 								>
-									No sessions yet. Start your first AI
-									coaching session.
+									No sessions yet. Start your first studio run.
 								</p>
 								<Link href="/ai-practice">
 									<button

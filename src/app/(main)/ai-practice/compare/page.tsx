@@ -101,7 +101,7 @@ export default function ComparePracticePage() {
 					Compare takes — Pro
 				</h1>
 				<p className="text-sm text-white/50 mb-6">
-					Side-by-side debriefs for two AI practice sessions are included
+					Side-by-side debriefs for two practice sessions are included
 					with Pro so you can see how your delivery moved between reps.
 				</p>
 				<Link
@@ -124,7 +124,7 @@ export default function ComparePracticePage() {
 				href="/ai-practice"
 				className="mb-8 inline-flex items-center gap-2 text-sm text-white/45 hover:text-white"
 			>
-				<ArrowLeft className="size-4" /> AI practice
+				<ArrowLeft className="size-4" /> Compare practice
 			</Link>
 
 			<h1 className="font-display text-3xl font-bold text-white mb-2">

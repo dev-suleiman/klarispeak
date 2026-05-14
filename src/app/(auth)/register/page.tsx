@@ -89,7 +89,7 @@ export default function RegisterPage() {
 						<KlariSpeakMark size="lg" />
 					</Link>
 					<h2 className="font-display font-700 text-4xl text-white mb-6">
-						Your AI coach,
+						Your speaking coach,
 						<br />
 						ready now.
 					</h2>

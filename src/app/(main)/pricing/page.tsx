@@ -100,22 +100,13 @@ export default function PricingPage() {
 					Simple, transparent pricing
 				</h1>
 				<p className="text-lg text-muted-foreground">
-					Start free. Pro adds a large monthly AI allowance for serious
-					practice.
+					Start free. Pro adds a large monthly allowance for full coaching debriefs.
 				</p>
 			</div>
 
-			<div className="mx-auto mb-10 max-w-2xl rounded-xl border border-border/60 bg-muted/20 p-5 text-center text-sm text-muted-foreground">
+			<div className="mx-auto mb-10 max-w-2xl rounded-xl border border-border/60 bg-muted/20 p-4 text-center text-sm text-muted-foreground">
 				<p className="text-foreground/90">
-					<strong className="text-foreground">Runs vs. insights:</strong>{" "}
-					Every time you open the studio you get live transcript, WPM,
-					and filler tracking. When you stop and submit, that counts as
-					one{" "}
-					<strong className="text-foreground">completed run</strong>{" "}
-					and uses one slot from your monthly included debriefs (5 on
-					Free, {PRO_AI_MONTHLY_SOFT_CAP} fair-use on Pro). Same
-					action—no separate &quot;session&quot; and &quot;insight&quot;
-					product to puzzle over.
+					<strong className="text-foreground">One counter:</strong> live transcript, WPM, and fillers while you record; submitting uses one monthly debrief slot (5 on Free, {PRO_AI_MONTHLY_SOFT_CAP} on Pro).
 				</p>
 			</div>
 
@@ -190,15 +181,13 @@ export default function PricingPage() {
 				<h2 className="mb-2 text-center text-xl font-bold">
 					Shop top-ups (USD, Paystack at checkout)
 				</h2>
-				<p className="mb-6 text-center text-sm text-muted-foreground">
-					The Shop lives in the app after you sign in. Here is what you
-					can buy—same prices in-app. Need more completed AI runs or
-					points for live hosting on Free? Grab a pack.
+				<p className="mb-5 text-center text-sm text-muted-foreground">
+					Same packs as in-app (sign in → Shop). USD via Paystack.
 				</p>
 				<div className="grid gap-4 sm:grid-cols-2">
 					<div className="rounded-xl border border-border/60 bg-card p-5">
 						<p className="mb-3 text-sm font-semibold">
-							Extra completed AI runs
+							Extra completed runs
 						</p>
 						<ul className="space-y-2 text-sm text-muted-foreground">
 							{(Object.values(AI_SESSION_PRICING) as readonly {quantity: number; price: number}[]).map(

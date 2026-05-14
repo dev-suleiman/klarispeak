@@ -5,7 +5,7 @@ import {PointsShop} from "@/components/shop/PointsShop";
 
 export const metadata = {
 	title: "Shop | KlariSpeak",
-	description: "Buy AI sessions and points to enhance your speaking practice",
+	description: "Extra coaching report runs and points for live hosting",
 };
 
 export default async function ShopPage() {
@@ -16,13 +16,11 @@ export default async function ShopPage() {
 
 	return (
 		<div className="min-h-screen bg-gradient-to-b from-background to-muted/50 py-12">
-			<div className="max-w-6xl mx-auto px-4 space-y-16">
-				{/* AI Sessions Section */}
+			<div className="max-w-6xl mx-auto px-4 space-y-12">
 				<section>
 					<AISessionShop />
 				</section>
 
-				{/* Points Section */}
 				<section>
 					<PointsShop />
 				</section>

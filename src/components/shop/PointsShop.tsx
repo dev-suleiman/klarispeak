@@ -48,13 +48,10 @@ export function PointsShop() {
 	return (
 		<div className="space-y-6">
 			<div>
-				<h2 className="text-2xl font-bold mb-2">Get more points</h2>
-				<p className="text-muted-foreground">
-					On the <strong className="text-foreground">Free</strong> plan, points are charged when you{" "}
-					<strong className="text-foreground">host</strong> a live video session (not when you join as audience).
-					Pro hosts are not charged points to create a session. New accounts get{" "}
-					<strong className="text-foreground">{WELCOME_POINTS} welcome points</strong>; earn more by attending
-					and giving feedback, or buy a pack below (USD via Paystack).
+				<h2 className="text-2xl font-bold mb-1">Points</h2>
+				<p className="text-sm text-muted-foreground">
+					Free hosts spend points to open a live room (joining is free). Pro hosts don&apos;t. New accounts get{" "}
+					<strong className="text-foreground">{WELCOME_POINTS}</strong> to start; earn more by showing up and leaving feedback—or buy a pack (USD, Paystack).
 				</p>
 			</div>
 
@@ -85,21 +82,11 @@ export function PointsShop() {
 							<ul className="mb-6 space-y-2 text-sm">
 								<li className="flex items-center gap-2">
 									<Check className="size-4 shrink-0 text-accent" />
-									<span>{bundle.points} points credited after payment</span>
+									<span>{bundle.points} points after payment</span>
 								</li>
 								<li className="flex items-center gap-2">
 									<Check className="size-4 shrink-0 text-accent" />
-									<span>
-										Hosts ~{costRange.min}–{costRange.max} pts per live session (length & audience size)
-									</span>
-								</li>
-								<li className="flex items-center gap-2">
-									<Check className="size-4 shrink-0 text-accent" />
-									<span>Earn points from attendance &amp; feedback</span>
-								</li>
-								<li className="flex items-center gap-2">
-									<Check className="size-4 shrink-0 text-accent" />
-									<span>Purchased points do not expire</span>
+									<span>Typical live host cost ~{costRange.min}–{costRange.max} pts</span>
 								</li>
 							</ul>
 						</div>
@@ -125,9 +112,7 @@ export function PointsShop() {
 							Earn without buying
 						</p>
 						<p className="text-green-800 dark:text-green-200/90">
-							Join others&apos; live sessions: you receive points for attendance when the host ends the session,
-							and more when you submit structured feedback. That stack is separate from your monthly AI coaching
-							allowance on Free.
+							Earn from attendance and feedback on others&apos; live sessions—separate from your monthly included studio debriefs on Free.
 						</p>
 					</div>
 				</div>

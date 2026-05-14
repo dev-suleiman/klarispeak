@@ -74,13 +74,9 @@ export function AISessionShop() {
 	return (
 		<div className="space-y-6">
 			<div>
-				<h2 className="text-2xl font-bold mb-2">
-					Get More AI Coaching
-				</h2>
-				<p className="text-muted-foreground">
-					Each AI session includes a detailed coaching report with
-					pause analysis, clarity assessment, and personalized
-					improvements.
+				<h2 className="text-2xl font-bold mb-1">Extra report runs</h2>
+				<p className="text-sm text-muted-foreground">
+					Top up when you&apos;ve used your included monthly debriefs. Each run is a full written report from your studio recording.
 				</p>
 			</div>
 
@@ -123,21 +119,13 @@ export function AISessionShop() {
 								<li className="flex items-center gap-2 text-sm">
 									<Check className="w-4 h-4 text-accent" />
 									<span>
-										{bundle.sessions} AI session
+										{bundle.sessions} debrief
 										{bundle.sessions > 1 ? "s" : ""}
 									</span>
 								</li>
 								<li className="flex items-center gap-2 text-sm">
 									<Check className="w-4 h-4 text-accent" />
-									<span>90-day expiration</span>
-								</li>
-								<li className="flex items-center gap-2 text-sm">
-									<Check className="w-4 h-4 text-accent" />
-									<span>Real pause analysis</span>
-								</li>
-								<li className="flex items-center gap-2 text-sm">
-									<Check className="w-4 h-4 text-accent" />
-									<span>Personalized coaching</span>
+									<span>90-day pack validity</span>
 								</li>
 							</ul>
 						</div>
@@ -161,14 +149,12 @@ export function AISessionShop() {
 			<Card className="p-4 bg-blue-500/10 border-blue-500/20">
 				<div className="flex gap-3">
 					<Zap className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-					<div className="text-sm">
-						<p className="font-semibold text-blue-900 mb-1">
-							Pro includes {PRO_AI_MONTHLY_SOFT_CAP} completed runs / 30
-							days (fair use)
+					<div className="text-sm text-blue-900 dark:text-blue-100">
+						<p className="font-semibold">
+							Pro already includes {PRO_AI_MONTHLY_SOFT_CAP} runs / 30 days.
 						</p>
-						<p className="text-blue-800">
-							Upgrade to Pro ($9/mo) for that monthly allowance. Packs
-							here help if you spike one busy month.
+						<p className="mt-1 text-blue-800 dark:text-blue-200/90">
+							Packs are for busy months beyond that.
 						</p>
 					</div>
 				</div>

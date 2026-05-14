@@ -22,7 +22,7 @@ const NO_CHROME = ["/login", "/register"];
 const ROOM_PAGES = ["/room"];
 
 const navItems = [
-	{href: "/ai-practice", label: "AI Coach", icon: Brain, primary: true},
+	{href: "/ai-practice", label: "Practice", icon: Brain, primary: true},
 	{href: "/sessions", label: "Live Sessions", icon: Users},
 	{href: "/dashboard", label: "Dashboard", icon: LayoutDashboard},
 	{href: "/shop", label: "Shop", icon: ShoppingCart},

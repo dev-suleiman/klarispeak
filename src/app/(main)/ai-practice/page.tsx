@@ -1010,7 +1010,7 @@ export default function AIPracticePage() {
 								border: "1px solid rgba(229,255,0,0.15)",
 							}}
 						>
-							AI Coaching Studio
+							Practice studio
 						</div>
 						<h1 className="font-display font-800 text-5xl text-white mb-3">
 							Practice. Improve.
